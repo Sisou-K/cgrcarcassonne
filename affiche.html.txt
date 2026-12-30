@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur d'affiche Cinéma - Multi-formats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800;900&family=Oswald:wght@400;700&family=Poppins:wght@400;700;900&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Montserrat', sans-serif; background-color: #1e1e1e; color: white; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 20px; gap: 30px; flex-wrap: wrap; }
+#controls { width: 350px; background: #2a2a2a; padding: 18px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); max-height: 90vh; overflow-y: auto; }
+#controls h2 { font-size: 18px; border-bottom: 1px solid #444; padding-bottom: 8px; margin-bottom: 6px; font-weight: 700; }
+.control-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.control-group label { font-size: 11px; color: #aaa; font-weight: 600; }
+.control-group input[type="text"], .control-group select { padding: 6px 8px; border-radius: 4px; border: none; background: #3a3a3a; color: white; font-size: 13px; width: 100%; font-family: 'Montserrat', sans-serif; }
+.control-group input[type="file"] { font-size: 11px; color: #ddd; font-family: 'Montserrat', sans-serif; }
+.control-group input[type="range"] { width: 100%; }
+.control-group input[type="color"] { width: 100%; height: 28px; background: #3a3a3a; border: none; border-radius: 4px; cursor: pointer; padding: 2px; }
+.label-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.btn-clear-field { background: #444; color: #ff6b6b; border: 1px solid #555; border-radius: 4px; padding: 1px 6px; font-size: 11px; font-weight: 700; cursor: pointer; line-height: 1.3; }
+.btn-clear-field:hover { background: #e74c3c; color: white; border-color: #e74c3c; }
+.style-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+details { background: #1a1a1a; border-radius: 8px; padding: 6px 10px; margin-bottom: 4px; }
+details[open] { padding-bottom: 10px; }
+summary { cursor: pointer; font-size: 13px; font-weight: 700; color: #ddd; list-style: none; user-select: none; padding: 4px 0; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "▸ "; display: inline-block; margin-right: 4px; transition: transform 0.2s; font-size: 11px; }
+details[open] > summary::before { transform: rotate(90deg); display: inline-block; }
+.checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #ddd; cursor: pointer; margin-top: 4px; }
+.checkbox-row input[type="checkbox"] { width: auto; }
+.toggle-guest-row { background: #333; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; font-weight: 700; color: #fff; font-size: 13px; border: 1px solid #444; }
+.guest-control-card { background: #252525; border: 1px solid #3d3d3d; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+.guest-control-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: #4CAF50; }
+.btn-remove-guest { background: #e74c3c; color: white; border: none; border-radius: 4px; padding: 3px 7px; font-size: 11px; cursor: pointer; font-weight: 700; }
+.btn-add-guest { background: #2563eb; color: white; padding: 9px 12px; font-size: 12px; margin-top: 4px; width: 100%; }
+.btn-add-guest:hover { background: #1d4ed8; }
+button { padding: 12px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; transition: 0.2s; font-size: 14px; font-family: 'Montserrat', sans-serif; }
+.btn-download { background-color: #4CAF50; color: white; margin-top: 8px; }
+.btn-download:hover { background-color: #45a049; }
+.btn-reset { background-color: #e74c3c; color: white; }
+#right-panel { display: flex; flex-direction: column; align-items: center; gap: 15px; }
+#tabs { display: flex; gap: 8px; background: #2a2a2a; padding: 6px; border-radius: 10px; }
+.tab-btn { background: transparent; color: #aaa; padding: 8px 14px; font-size: 13px; border-radius: 6px; font-weight: 600; }
+.tab-btn.active { background: #4CAF50; color: white; }
+#preview-wrapper { display: flex; justify-content: center; align-items: center; min-height: 620px; }
+#preview-container { position: relative; background-color: #071626; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.7); user-select: none; flex-shrink: 0; transition: width 0.2s, height 0.2s;
+  --poster-fit: contain; --poster-scale: 1; --bg-darkness: 0.55;
+  --font-avant: 'Montserrat', sans-serif; --size-avant: 14px; --color-avant: #071626; --weight-avant: 900; --style-avant: normal; --bg-avant: #ffffff;
+  --font-jour: 'Montserrat', sans-serif; --size-jour: 17px; --color-jour: #ffffff; --weight-jour: 900; --style-jour: normal;
+  --font-date: 'Montserrat', sans-serif; --size-date: 15px; --color-date: #071626; --weight-date: 900; --style-date: normal; --bg-date: #ffffff;
+  --font-hours: 'Montserrat', sans-serif; --size-hours: 24px; --color-hours: #ffffff; --weight-hours: 900; --style-hours: normal;
+  --font-minutes: 'Montserrat', sans-serif; --size-minutes: 22px; --color-minutes: #ffffff; --weight-minutes: 900; --style-minutes: normal;
+  --font-label: 'Montserrat', sans-serif; --size-label: 8px; --color-label: #ffffff; --weight-label: 700; --style-label: normal;
+  --font-guest-title: 'Montserrat', sans-serif; --size-guest-title: 10px; --color-guest-title: #ffffff; --weight-guest-title: 700;
+  --font-guest-name: 'Montserrat', sans-serif; --size-guest-name: 10px; --color-guest-name: #ffffff; --weight-guest-name: 800;
+  --font-guest-role: 'Montserrat', sans-serif; --size-guest-role: 8px; --color-guest-role: #ffffff; --weight-guest-role: 700;
+}
+#preview-container.format-a3 { width: 420px; height: 594px; }
+#preview-container.format-post { width: 420px; height: 525px; }
+#preview-container.format-story { width: 338px; height: 600px; }
+#bg-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; cursor: grab; z-index: 1; background: transparent; }
+#bg-container:active { cursor: grabbing; }
+#bg-canvas { position: absolute; width: 120%; height: 120%; left: -10%; top: -10%; transform-origin: center center; pointer-events: none; }
+#bg-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(to bottom,
+    rgba(7, 22, 38, calc(var(--bg-darkness) * 0.9)) 0%,
+    rgba(7, 22, 38, var(--bg-darkness)) 55%,
+    rgba(7, 22, 38, calc(var(--bg-darkness) * 1.15)) 100%);
+  pointer-events: none; z-index: 2; }
+#poster-wrapper { position: absolute; left: 50%; transform: translateX(-50%); background: #e0f0ff; z-index: 3; overflow: hidden; box-shadow: 0 8px 25px rgba(0,0,0,0.65); display: flex; justify-content: center; align-items: center; aspect-ratio: 315 / 445; border-radius: 2px; }
+.format-a3 #poster-wrapper { top: 5%; height: 43%; width: auto; }
+.format-post #poster-wrapper { top: 4.5%; height: 40%; width: auto; }
+.format-story #poster-wrapper { top: 4.5%; height: 41%; width: auto; }
+#poster-image { width: 100%; height: 100%; object-fit: var(--poster-fit); transform: scale(var(--poster-scale)); transform-origin: center center; display: none; }
+#poster-placeholder { width: 100%; height: 100%; background: linear-gradient(to bottom, #cae8ff, #e6f5ff); position: relative; }
+.cloud { position: absolute; background: white; border-radius: 50%; top: 20%; left: 18%; width: 38%; height: 8%; box-shadow: 24px 9px 0 9px white, 46px 4px 0 4px white; }
+.hill-back { position: absolute; bottom: 0; left: 0; width: 100%; height: 35%; background: #a6d854; border-radius: 100% 100% 0 0 / 50% 50% 0 0; }
+.hill-front { position: absolute; bottom: 0; left: 0; width: 100%; height: 30%; background: #7cb342; border-radius: 100% 100% 0 0 / 60% 60% 0 0; }
+#content-area { position: absolute; left: 50%; transform: translateX(-50%); width: 94%; top: 50%; bottom: 3%; z-index: 3; display: flex; align-items: center; justify-content: center; }
+.format-post #content-area { top: 47%; }
+.format-story #content-area { top: 48%; }
+#content-inner { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+#text-avant { background: var(--bg-avant); color: var(--color-avant); font-family: var(--font-avant); font-size: var(--size-avant); font-weight: var(--weight-avant); font-style: var(--style-avant); padding: 0.32em 1.15em; border-radius: 1.5em; letter-spacing: 0.5px; white-space: nowrap; text-transform: uppercase; line-height: 1.2; flex-shrink: 0; box-shadow: 0 3px 10px rgba(0,0,0,0.35); }
+#guest-block { width: 100%; display: none; flex-direction: column; align-items: center; text-align: center; gap: 4px; background: rgba(7, 22, 38, 0.65); padding: 6px 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); flex-shrink: 0; backdrop-filter: blur(4px); }
+#preview-container.has-guest #guest-block { display: flex; }
+#guest-title-text { font-family: var(--font-guest-title); font-size: var(--size-guest-title); color: var(--color-guest-title); font-weight: var(--weight-guest-title); text-transform: uppercase; letter-spacing: 0.4px; line-height: 1.15; }
+#guests-row { display: flex; justify-content: center; align-items: flex-start; gap: 6px 14px; width: 100%; flex-wrap: wrap; }
+.guest-card { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 46%; gap: 1px; }
+.guest-avatar-wrapper { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; border: 1.5px solid rgba(255,255,255,0.85); box-shadow: 0 2px 6px rgba(0,0,0,0.5); background: #2b3a4a; display: flex; align-items: center; justify-content: center; margin-bottom: 2px; flex-shrink: 0; }
+.guest-avatar-image { width: 100%; height: 100%; object-fit: cover; display: none; }
+.guest-avatar-placeholder { font-size: 13px; color: #9bb0c4; font-weight: 700; }
+.guest-name-text { font-family: var(--font-guest-name); font-size: var(--size-guest-name); color: var(--color-guest-name); font-weight: var(--weight-guest-name); text-transform: uppercase; letter-spacing: 0.3px; line-height: 1.1; }
+.guest-role-text { font-family: var(--font-guest-role); font-size: var(--size-guest-role); color: var(--color-guest-role); font-weight: var(--weight-guest-role); text-transform: uppercase; letter-spacing: 0.2px; line-height: 1.1; }
+#info-block { width: 88%; display: flex; justify-content: center; align-items: center; gap: 24px; flex-shrink: 0; text-shadow: 0 2px 8px rgba(0,0,0,0.55); }
+.left-info { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#text-jour { font-family: var(--font-jour); font-size: var(--size-jour); color: var(--color-jour); font-weight: var(--weight-jour); font-style: var(--style-jour); text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.1; }
+#text-date-box { background: var(--bg-date); color: var(--color-date); font-family: var(--font-date); font-size: var(--size-date); font-weight: var(--weight-date); font-style: var(--style-date); padding: 0.2em 0.85em; border-radius: 0.35em; white-space: nowrap; text-transform: uppercase; line-height: 1.3; text-shadow: none; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+.right-info { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1; }
+.right-info .hours { font-family: var(--font-hours); font-size: var(--size-hours); color: var(--color-hours); font-weight: var(--weight-hours); font-style: var(--style-hours); line-height: 0.95; }
+.right-info .minutes { font-family: var(--font-minutes); font-size: var(--size-minutes); color: var(--color-minutes); font-weight: var(--weight-minutes); font-style: var(--style-minutes); line-height: 0.95; }
+.right-info .heures-label { font-family: var(--font-label); font-size: var(--size-label); color: var(--color-label); font-weight: var(--weight-label); font-style: var(--style-label); letter-spacing: 0.4px; text-transform: uppercase; line-height: 1.15; margin: 1px 0; }
+#modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
+#modal-overlay.active { display: flex; }
+#modal { background: #2a2a2a; padding: 25px; border-radius: 14px; width: 360px; max-width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.8); display: flex; flex-direction: column; gap: 12px; }
+#modal h3 { font-size: 18px; text-align: center; margin-bottom: 5px; font-weight: 700; }
+#modal p { font-size: 13px; color: #aaa; text-align: center; margin-bottom: 5px; }
+.modal-option { background: #3a3a3a; color: white; text-align: left; padding: 12px 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.modal-option:hover { background: #4CAF50; }
+.modal-option small { font-size: 11px; opacity: 0.8; }
+.modal-option.all-option { background: #2563eb; font-weight: 700; }
+.modal-option.all-option:hover { background: #1d4ed8; }
+.btn-cancel { background: #444; color: #ddd; margin-top: 5px; }
+.btn-cancel:hover { background: #555; }
+#loader { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 2000; font-size: 18px; font-weight: 700; flex-direction: column; gap: 12px; }
+#loader.active { display: flex; }
+.spinner { width: 36px; height: 36px; border: 4px solid #444; border-top-color: #4CAF50; border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="controls">
+  <h2>⚙️ Personnalisation</h2>
+  <details open>
+    <summary>🖼️ Images, Affiche & Fond</summary>
+    <div class="control-group"><label>Affiche du film (format 315×445 / ratio 1:1.414)</label><input type="file" id="upload-poster" accept="image/*"></div>
+    <div class="control-group"><label>Mode d'affichage de l'affiche</label><select id="poster-fit-select"><option value="contain" selected>Ajuster (affiche entière visible)</option><option value="cover">Remplir (rogner si besoin)</option></select></div>
+    <div class="control-group"><label>Zoom de l'affiche : <span id="poster-zoom-val">1.0</span>x</label><input type="range" id="zoom-poster" min="0.8" max="1.5" step="0.05" value="1"></div>
+    <hr style="border-color:#333; margin: 6px 0;">
+    <div class="control-group"><label>Source du fond flou (plein écran)</label><select id="bg-source-select"><option value="poster" selected>🖼️ Affiche du film floutée (auto)</option><option value="custom">🌄 Image personnalisée floutée</option><option value="solid">⬛ Fond sombre uni</option></select></div>
+    <div class="control-group"><label>Image de fond personnalisée (optionnel)</label><input type="file" id="upload-bg" accept="image/*"></div>
+    <div class="control-group"><label>Assombrissement du fond : <span id="darkness-val">55</span>%</label><input type="range" id="bg-darkness" min="0" max="90" step="5" value="55"></div>
+    <div class="control-group"><label>Zoom / Déplacement du fond : <span id="zoom-val">1.0</span>x</label><input type="range" id="zoom-bg" min="1" max="3" step="0.05" value="1"></div>
+  </details>
+  <label class="checkbox-row toggle-guest-row"><input type="checkbox" id="toggle-guest"> 👤 Activer le bloc "En présence de"</label>
+  <details id="guest-details" style="display:none;">
+    <summary>👤 Bloc "En présence de"</summary>
+    <div class="control-group"><label>Texte d'accroche</label><input type="text" data-guest-field="title" value="EN PRÉSENCE DE"></div>
+    <div id="guest-controls-list"></div>
+    <button type="button" class="btn-add-guest" id="btn-add-guest">➕ Ajouter une personne</button>
+    <hr style="border-color:#333; margin: 8px 0;">
+    <div class="style-row">
+      <div class="control-group"><label>Taille accroche</label><input type="range" data-guest-style="title-size" min="6" max="18" value="10"></div>
+      <div class="control-group"><label>Taille nom</label><input type="range" data-guest-style="name-size" min="6" max="20" value="10"></div>
+    </div>
+    <div class="style-row">
+      <div class="control-group"><label>Taille rôle</label><input type="range" data-guest-style="role-size" min="5" max="16" value="8"></div>
+      <div class="control-group"><label>Couleur texte</label><input type="color" data-guest-style="color" value="#ffffff"></div>
+    </div>
+  </details>
+  <div id="text-panels"></div>
+  <button class="btn-download" id="btn-open-modal">📥 Exporter / Générer</button>
+  <button class="btn-reset" id="btn-reset">🔄 Réinitialiser</button>
+</div>
+<div id="right-panel">
+  <div id="tabs">
+    <button class="tab-btn active" data-format="a3">📄 Format A3</button>
+    <button class="tab-btn" data-format="post">📱 Post Instagram (4:5)</button>
+    <button class="tab-btn" data-format="story">📲 Story Instagram (9:16)</button>
+  </div>
+  <div id="preview-wrapper">
+    <div id="preview-container" class="format-a3">
+      <div id="bg-container"><canvas id="bg-canvas" width="800" height="1150"></canvas></div>
+      <div id="bg-overlay"></div>
+      <div id="poster-wrapper">
+        <img id="poster-image" src="" alt="affiche">
+        <div id="poster-placeholder"><div class="cloud"></div><div class="hill-back"></div><div class="hill-front"></div></div>
+      </div>
+      <div id="content-area">
+        <div id="content-inner">
+          <div id="text-avant">AVANT-PREMIÈRE</div>
+          <div id="guest-block">
+            <div id="guest-title-text">EN PRÉSENCE DE</div>
+            <div id="guests-row"></div>
+          </div>
+          <div id="info-block">
+            <div class="left-info">
+              <div id="text-jour">VENDREDI</div>
+              <div id="text-date-box">11 DÉC</div>
+            </div>
+            <div class="right-info">
+              <div class="hours" id="display-h">19</div>
+              <div class="heures-label" id="heures-label">HEURES</div>
+              <div class="minutes" id="display-m">45</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="modal-overlay">
+  <div id="modal">
+    <h3>📥 Quel format générer ?</h3>
+    <p>Choisissez le format à télécharger</p>
+    <button class="modal-option" data-export="a3"><span>📄 Format A3 (Impression)</span><small>2480 × 3508 px</small></button>
+    <button class="modal-option" data-export="post"><span>📱 Post Instagram</span><small>1080 × 1350 px</small></button>
+    <button class="modal-option" data-export="story"><span>📲 Story Instagram</span><small>1080 × 1920 px</small></button>
+    <button class="modal-option all-option" data-export="all"><span>✨ Les 3 formats à la fois</span><small>3 fichiers PNG</small></button>
+    <button class="btn-cancel" id="btn-close-modal">Annuler</button>
+  </div>
+</div>
+<div id="loader"><div class="spinner"></div><div id="loader-text">Génération en cours...</div></div>
+<script>
+var FONTS = [
+  { value: "'Montserrat', sans-serif", label: "Montserrat" }, { value: "Arial, sans-serif", label: "Arial" },
+  { value: "Impact, sans-serif", label: "Impact" }, { value: "'Bebas Neue', sans-serif", label: "Bebas Neue" },
+  { value: "Oswald, sans-serif", label: "Oswald" }, { value: "Poppins, sans-serif", label: "Poppins" },
+  { value: "Anton, sans-serif", label: "Anton" }, { value: "'Archivo Black', sans-serif", label: "Archivo Black" },
+  { value: "'Roboto Condensed', sans-serif", label: "Roboto Condensed" }
+];
+var WEIGHTS = [{ value:"400", label:"Normal" }, { value:"500", label:"Medium" }, { value:"700", label:"Gras" }, { value:"800", label:"Extra gras" }, { value:"900", label:"Très gras" }];
+var TEXT_ELEMENTS = [
+  { id:"avant", label:"🎬 Avant-première", defaultText:"AVANT-PREMIÈRE", minSize:8, maxSize:26, defaultSize:14, defaultColor:"#071626", defaultWeight:"900", defaultFont:"'Montserrat', sans-serif", hasBg:true, defaultBg:"#ffffff" },
+  { id:"jour", label:"📅 Jour", defaultText:"VENDREDI", minSize:10, maxSize:28, defaultSize:17, defaultColor:"#ffffff", defaultWeight:"900", defaultFont:"'Montserrat', sans-serif", hasBg:false },
+  { id:"date", label:"📆 Date", defaultText:"11 DÉC", minSize:8, maxSize:24, defaultSize:15, defaultColor:"#071626", defaultWeight:"900", defaultFont:"'Montserrat', sans-serif", hasBg:true, defaultBg:"#ffffff" },
+  { id:"hours", label:"🕐 Heure (haut) - Gras", defaultText:"19", minSize:14, maxSize:38, defaultSize:24, defaultColor:"#ffffff", defaultWeight:"900", defaultFont:"'Montserrat', sans-serif", hasBg:false },
+  { id:"minutes", label:"🕑 Minutes (bas) - Gras", defaultText:"45", minSize:12, maxSize:34, defaultSize:22, defaultColor:"#ffffff", defaultWeight:"900", defaultFont:"'Montserrat', sans-serif", hasBg:false },
+  { id:"label", label:"🏷️ Label HEURES (milieu) - Gras", defaultText:"HEURES", minSize:4, maxSize:14, defaultSize:8, defaultColor:"#ffffff", defaultWeight:"700", defaultFont:"'Montserrat', sans-serif", hasBg:false }
+];
+var DISPLAY_IDS = { avant:"text-avant", jour:"text-jour", date:"text-date-box", hours:"display-h", minutes:"display-m", label:"heures-label" };
+var preview = document.getElementById('preview-container');
+var bgContainer = document.getElementById('bg-container');
+var bgCanvas = document.getElementById('bg-canvas');
+var bgCtx = bgCanvas.getContext('2d');
+var posterImage = document.getElementById('poster-image');
+var posterPlaceholder = document.getElementById('poster-placeholder');
+var zoomSlider = document.getElementById('zoom-bg');
+var zoomVal = document.getElementById('zoom-val');
+var posterFitSelect = document.getElementById('poster-fit-select');
+var zoomPoster = document.getElementById('zoom-poster');
+var posterZoomVal = document.getElementById('poster-zoom-val');
+var bgSourceSelect = document.getElementById('bg-source-select');
+var bgDarknessSlider = document.getElementById('bg-darkness');
+var darknessVal = document.getElementById('darkness-val');
+var modalOverlay = document.getElementById('modal-overlay');
+var loader = document.getElementById('loader');
+var loaderText = document.getElementById('loader-text');
+var posterImgObject = null;
+var customBgImgObject = null;
+
+bgDarknessSlider.addEventListener('input', function(e) { var val = parseInt(e.target.value, 10) / 100; preview.style.setProperty('--bg-darkness', val); darknessVal.textContent = e.target.value; });
+posterFitSelect.addEventListener('change', function(e) { preview.style.setProperty('--poster-fit', e.target.value); });
+zoomPoster.addEventListener('input', function(e) { var val = parseFloat(e.target.value); preview.style.setProperty('--poster-scale', val); posterZoomVal.textContent = val.toFixed(1); });
+
+function drawBlurredBg() {
+  var w = bgCanvas.width, h = bgCanvas.height;
+  bgCtx.clearRect(0, 0, w, h);
+  var mode = bgSourceSelect.value;
+  if (mode === 'solid') return;
+  var sourceImg = mode === 'poster' ? posterImgObject : (mode === 'custom' ? customBgImgObject : null);
+  if (!sourceImg) {
+    var grad = bgCtx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#4a6b8a'); grad.addColorStop(0.45, '#c6d6e3'); grad.addColorStop(0.75, '#769952'); grad.addColorStop(1, '#3e5826');
+    bgCtx.fillStyle = grad; bgCtx.fillRect(0, 0, w, h);
+    bgCtx.save(); bgCtx.filter = 'blur(26px)'; bgCtx.fillStyle = '#ffffff';
+    bgCtx.beginPath(); bgCtx.arc(w * 0.35, h * 0.12, 80, 0, Math.PI * 2); bgCtx.fill(); bgCtx.restore();
+    return;
+  }
+  var margin = 80, destW = w + margin * 2, destH = h + margin * 2;
+  var imgRatio = sourceImg.width / sourceImg.height, destRatio = destW / destH;
+  var drawW, drawH, offsetX, offsetY;
+  if (imgRatio > destRatio) { drawH = destH; drawW = drawH * imgRatio; offsetX = (w - drawW) / 2; offsetY = -margin; }
+  else { drawW = destW; drawH = drawW / imgRatio; offsetX = -margin; offsetY = (h - drawH) / 2; }
+  bgCtx.save(); bgCtx.filter = 'blur(22px)'; bgCtx.drawImage(sourceImg, offsetX, offsetY, drawW, drawH); bgCtx.restore();
+}
+bgSourceSelect.addEventListener('change', drawBlurredBg);
+
+var toggleGuest = document.getElementById('toggle-guest');
+var guestDetails = document.getElementById('guest-details');
+var guestTitleText = document.getElementById('guest-title-text');
+var guestsRow = document.getElementById('guests-row');
+var guestControlsList = document.getElementById('guest-controls-list');
+var btnAddGuest = document.getElementById('btn-add-guest');
+var guests = [{ id:1, name:"MAXIME REY", role:"AVENTURIER / CO-RÉALISATEUR", photo:null, showPhoto:true }];
+var nextGuestId = 2;
+
+toggleGuest.addEventListener('change', function() {
+  preview.classList.toggle('has-guest', toggleGuest.checked);
+  guestDetails.style.display = toggleGuest.checked ? 'block' : 'none';
+  if (toggleGuest.checked) guestDetails.open = true;
+});
+document.querySelector('[data-guest-field="title"]').addEventListener('input', function(e) { guestTitleText.textContent = e.target.value; });
+document.querySelector('[data-guest-style="title-size"]').addEventListener('input', function(e) { preview.style.setProperty('--size-guest-title', e.target.value + 'px'); });
+document.querySelector('[data-guest-style="name-size"]').addEventListener('input', function(e) { preview.style.setProperty('--size-guest-name', e.target.value + 'px'); });
+document.querySelector('[data-guest-style="role-size"]').addEventListener('input', function(e) { preview.style.setProperty('--size-guest-role', e.target.value + 'px'); });
+document.querySelector('[data-guest-style="color"]').addEventListener('input', function(e) {
+  var c = e.target.value;
+  preview.style.setProperty('--color-guest-title', c);
+  preview.style.setProperty('--color-guest-name', c);
+  preview.style.setProperty('--color-guest-role', c);
+});
+
+function escapeHTML(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function escapeAttr(str) { return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function renderGuestPreview() {
+  guestsRow.innerHTML = guests.map(function(g) {
+    var avatarHTML = g.showPhoto ? '<div class="guest-avatar-wrapper"><img class="guest-avatar-image" src="' + (g.photo || '') + '" style="display:' + (g.photo ? 'block' : 'none') + ';" alt="avatar"><span class="guest-avatar-placeholder" style="display:' + (g.photo ? 'none' : 'block') + ';">👤</span></div>' : '';
+    var nameHTML = g.name && g.name.trim() !== '' ? '<div class="guest-name-text">' + escapeHTML(g.name) + '</div>' : '';
+    var roleHTML = g.role && g.role.trim() !== '' ? '<div class="guest-role-text">' + escapeHTML(g.role) + '</div>' : '';
+    return '<div class="guest-card" data-guest-id="' + g.id + '">' + avatarHTML + nameHTML + roleHTML + '</div>';
+  }).join('');
+}
+
+function renderGuestControls() {
+  guestControlsList.innerHTML = guests.map(function(g, idx) {
+    return '<div class="guest-control-card" data-control-id="' + g.id + '">' +
+      '<div class="guest-control-header"><span>Personne ' + (idx + 1) + '</span>' +
+      (guests.length > 1 ? '<button type="button" class="btn-remove-guest" data-remove-id="' + g.id + '">✕ Supprimer</button>' : '') + '</div>' +
+      '<div class="control-group"><div class="label-row"><label>Photo ronde (portrait)</label><button type="button" class="btn-clear-field" data-clear="photo" data-id="' + g.id + '">✕</button></div><input type="file" class="guest-photo-input" data-id="' + g.id + '" accept="image/*"><small style="color:#888; font-size:10px;">' + (g.showPhoto ? (g.photo ? 'Photo personnalisée active' : 'Avatar par défaut actif') : 'Photo retirée') + '</small></div>' +
+      '<div class="control-group"><div class="label-row"><label>Nom</label><button type="button" class="btn-clear-field" data-clear="name" data-id="' + g.id + '">✕</button></div><input type="text" class="guest-name-input" data-id="' + g.id + '" value="' + escapeAttr(g.name) + '"></div>' +
+      '<div class="control-group"><div class="label-row"><label>Profession / Rôle</label><button type="button" class="btn-clear-field" data-clear="role" data-id="' + g.id + '">✕</button></div><input type="text" class="guest-role-input" data-id="' + g.id + '" value="' + escapeAttr(g.role) + '"></div>' +
+      '</div>';
+  }).join('');
+
+  guestControlsList.querySelectorAll('.guest-name-input').forEach(function(inp) {
+    inp.addEventListener('input', function(e) {
+      var id = parseInt(e.target.dataset.id);
+      var g = guests.find(function(x){ return x.id === id; });
+      if (g) g.name = e.target.value;
+      renderGuestPreview();
+    });
+  });
+  guestControlsList.querySelectorAll('.guest-role-input').forEach(function(inp) {
+    inp.addEventListener('input', function(e) {
+      var id = parseInt(e.target.dataset.id);
+      var g = guests.find(function(x){ return x.id === id; });
+      if (g) g.role = e.target.value;
+      renderGuestPreview();
+    });
+  });
+  guestControlsList.querySelectorAll('.guest-photo-input').forEach(function(inp) {
+    inp.addEventListener('change', function(e) {
+      var file = e.target.files[0]; if (!file) return;
+      var id = parseInt(e.target.dataset.id);
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        var g = guests.find(function(x){ return x.id === id; });
+        if (g) { g.photo = ev.target.result; g.showPhoto = true; }
+        renderGuestControls(); renderGuestPreview();
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+  guestControlsList.querySelectorAll('.btn-clear-field').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      var id = parseInt(e.target.dataset.id); var field = e.target.dataset.clear;
+      var g = guests.find(function(x){ return x.id === id; }); if (!g) return;
+      if (field === 'photo') { g.photo = null; g.showPhoto = false; }
+      else if (field === 'name') g.name = '';
+      else if (field === 'role') g.role = '';
+      renderGuestControls(); renderGuestPreview();
+    });
+  });
+  guestControlsList.querySelectorAll('.btn-remove-guest').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      var id = parseInt(e.target.dataset.removeId);
+      if (guests.length > 1) { guests = guests.filter(function(x){ return x.id !== id; }); renderGuestControls(); renderGuestPreview(); }
+    });
+  });
+}
+
+btnAddGuest.addEventListener('click', function() {
+  guests.push({ id: nextGuestId++, name:"", role:"", photo:null, showPhoto:true });
+  renderGuestControls(); renderGuestPreview();
+});
+
+function renderTextPanels() {
+  var container = document.getElementById('text-panels');
+  container.innerHTML = TEXT_ELEMENTS.map(function(item) {
+    return '<details><summary>' + item.label + '</summary>' +
+      '<div class="control-group"><label>Texte</label><input type="text" data-text-id="' + item.id + '" value="' + escapeAttr(item.defaultText) + '"></div>' +
+      '<div class="control-group"><label>Police</label><select data-font-id="' + item.id + '">' + FONTS.map(function(f){ return '<option value="' + escapeAttr(f.value) + '" ' + (f.value === item.defaultFont ? 'selected' : '') + '>' + f.label + '</option>'; }).join('') + '</select></div>' +
+      '<div class="style-row"><div class="control-group"><label>Taille (<span data-size-val="' + item.id + '">' + item.defaultSize + '</span>px)</label><input type="range" data-size-id="' + item.id + '" min="' + item.minSize + '" max="' + item.maxSize + '" value="' + item.defaultSize + '"></div>' +
+      '<div class="control-group"><label>Graisse</label><select data-weight-id="' + item.id + '">' + WEIGHTS.map(function(w){ return '<option value="' + w.value + '" ' + (w.value === item.defaultWeight ? 'selected' : '') + '>' + w.label + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="style-row"><div class="control-group"><label>Couleur</label><input type="color" data-color-id="' + item.id + '" value="' + item.defaultColor + '"></div>' +
+      (item.hasBg ? '<div class="control-group"><label>Fond</label><input type="color" data-bg-id="' + item.id + '" value="' + item.defaultBg + '"></div>' : '') + '</div></details>';
+  }).join('');
+
+  TEXT_ELEMENTS.forEach(function(item) {
+    var id = item.id;
+    var pv = function(name) { return '--' + name + '-' + id; };
+    container.querySelector('[data-text-id="' + id + '"]').addEventListener('input', function(e) { document.getElementById(DISPLAY_IDS[id]).textContent = e.target.value; });
+    container.querySelector('[data-font-id="' + id + '"]').addEventListener('change', function(e) { preview.style.setProperty(pv('font'), e.target.value); });
+    var sizeInput = container.querySelector('[data-size-id="' + id + '"]');
+    var sizeVal = container.querySelector('[data-size-val="' + id + '"]');
+    sizeInput.addEventListener('input', function(e) { preview.style.setProperty(pv('size'), e.target.value + 'px'); sizeVal.textContent = e.target.value; });
+    container.querySelector('[data-weight-id="' + id + '"]').addEventListener('change', function(e) { preview.style.setProperty(pv('weight'), e.target.value); });
+    container.querySelector('[data-color-id="' + id + '"]').addEventListener('input', function(e) { preview.style.setProperty(pv('color'), e.target.value); });
+    if (item.hasBg) container.querySelector('[data-bg-id="' + id + '"]').addEventListener('input', function(e) { preview.style.setProperty(pv('bg'), e.target.value); });
+  });
+}
+
+document.getElementById('upload-poster').addEventListener('change', function(e) {
+  var file = e.target.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() { posterImgObject = img; posterImage.src = ev.target.result; posterImage.style.display = 'block'; posterPlaceholder.style.display = 'none'; drawBlurredBg(); };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById('upload-bg').addEventListener('change', function(e) {
+  var file = e.target.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var img = new Image();
+    img.onload = function() { customBgImgObject = img; bgSourceSelect.value = 'custom'; drawBlurredBg(); };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+var panX = 0, panY = 0, currentZoom = 1;
+function applyBgTransform() { bgCanvas.style.transform = 'translate(' + panX + 'px, ' + panY + 'px) scale(' + currentZoom + ')'; }
+zoomSlider.addEventListener('input', function(e) { currentZoom = parseFloat(e.target.value); zoomVal.textContent = currentZoom.toFixed(1); applyBgTransform(); });
+var isDragging = false, startX, startY;
+bgContainer.addEventListener('mousedown', function(e) { isDragging = true; startX = e.clientX - panX; startY = e.clientY - panY; bgContainer.style.cursor = 'grabbing'; });
+window.addEventListener('mousemove', function(e) { if (!isDragging) return; panX = e.clientX - startX; panY = e.clientY - startY; applyBgTransform(); });
+window.addEventListener('mouseup', function() { isDragging = false; bgContainer.style.cursor = 'grab'; });
+
+document.querySelectorAll('.tab-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    preview.classList.remove('format-a3', 'format-post', 'format-story');
+    preview.classList.add('format-' + btn.dataset.format);
+  });
+});
+
+var EXPORT_DIMS = { a3: { w: 2480, h: 3508 }, post: { w: 1080, h: 1350 }, story: { w: 1080, h: 1920 } };
+async function exporter(format) {
+  loader.classList.add('active');
+  loaderText.textContent = 'Génération ' + format.toUpperCase() + '...';
+  var originalClass = preview.className;
+  preview.classList.remove('format-a3', 'format-post', 'format-story');
+  preview.classList.add('format-' + format);
+  await new Promise(function(r){ setTimeout(r, 150); });
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  var rect = preview.getBoundingClientRect();
+  var target = EXPORT_DIMS[format];
+  var scale = target.w / rect.width;
+  try {
+    var canvas = await html2canvas(preview, { scale: scale, useCORS: true, backgroundColor: '#071626', logging: false, width: rect.width, height: rect.height });
+    var blob = await new Promise(function(res){ canvas.toBlob(res, 'image/png'); });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'affiche-' + format + '.png'; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+  } catch (err) { alert('Erreur lors de la génération : ' + err.message); }
+  finally { preview.className = originalClass; loader.classList.remove('active'); }
+}
+
+document.getElementById('btn-open-modal').addEventListener('click', function() { modalOverlay.classList.add('active'); });
+document.getElementById('btn-close-modal').addEventListener('click', function() { modalOverlay.classList.remove('active'); });
+modalOverlay.addEventListener('click', function(e) { if (e.target === modalOverlay) modalOverlay.classList.remove('active'); });
+document.querySelectorAll('.modal-option').forEach(function(btn) {
+  btn.addEventListener('click', async function() {
+    var exportType = btn.dataset.export;
+    modalOverlay.classList.remove('active');
+    if (exportType === 'all') { for (var i = 0; i < 3; i++) { await exporter(['a3','post','story'][i]); } }
+    else { await exporter(exportType); }
+  });
+});
+document.getElementById('btn-reset').addEventListener('click', function() { location.reload(); });
+
+renderGuestControls();
+renderGuestPreview();
+renderTextPanels();
+drawBlurredBg();
+preview.classList.remove('has-guest');
+guestDetails.style.display = 'none';
+</script>
+</body>
+</html>

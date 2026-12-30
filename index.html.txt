@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CGR Carcassonne — Outils</title>
+<style>
+  :root { font-family: 'Montserrat', system-ui, -apple-system, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0b1120; color: #f1f5f9; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  #hub-nav { height: 54px; background: #000; border-bottom: 1px solid #1e293b;
+    display: flex; align-items: center; gap: 8px; padding: 0 12px; flex-shrink: 0; z-index: 10; }
+  #hub-title { font-weight: 800; font-size: 0.95rem; color: #fff; margin-right: 10px;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  #hub-title span { color: #818cf8; }
+  .hub-tab { padding: 8px 14px; border-radius: 8px; border: 1px solid #334155;
+    background: #0f172a; color: #94a3b8; font-weight: 700; font-size: 0.82rem;
+    cursor: pointer; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+  .hub-tab:hover { color: #fff; border-color: #818cf8; }
+  .hub-tab.active { background: linear-gradient(135deg, #818cf8, #6366f1); color: #fff;
+    border-color: transparent; box-shadow: 0 4px 12px rgba(129,140,248,0.35); }
+  #hub-right { margin-left: auto; font-size: 0.72rem; color: #64748b; }
+  .app-view { flex: 1; min-height: 0; display: none; background: #0b1120; }
+  .app-view.active { display: flex; flex-direction: column; }
+  .app-view iframe { width: 100%; height: 100%; border: 0; flex: 1; background: #0b1120; }
+  .anniv-bar { height: 38px; background: #111827; border-bottom: 1px solid #1e293b;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; font-size: 0.8rem; color: #94a3b8; flex-shrink: 0; }
+  .anniv-bar a { color: #818cf8; font-weight: 700; text-decoration: none; }
+  .anniv-bar a:hover { text-decoration: underline; }
+  @media (max-width: 640px) {
+    #hub-title, #hub-right { display: none; }
+    .hub-tab { padding: 7px 10px; font-size: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+  <div id="hub-nav">
+    <div id="hub-title">CGR <span>CARCASSONNE</span></div>
+    <button class="hub-tab active" data-app="anniversaires">🎂 Anniversaires</button>
+    <button class="hub-tab" data-app="affiche">🎬 Affiche</button>
+    <button class="hub-tab" data-app="dashboard">📊 Dashboard</button>
+    <div id="hub-right">Outils internes</div>
+  </div>
+
+  <section class="app-view active" id="view-anniversaires">
+    <div class="anniv-bar">
+      <span>🎂 Anniversaires — CGR Carcassonne</span>
+      <span>Page dédiée • <a href="https://anniversairecarcassonne.netlify.app/" target="_blank" rel="noopener">ouvrir dans un onglet</a></span>
+    </div>
+    <iframe id="frame-anniv" title="Anniversaires CGR Carcassonne"
+            src="https://anniversairecarcassonne.netlify.app/"></iframe>
+  </section>
+
+  <section class="app-view" id="view-affiche">
+    <iframe id="frame-affiche" title="Générateur d'affiche Cinéma" data-src="affiche.html"></iframe>
+  </section>
+
+  <section class="app-view" id="view-dashboard">
+    <iframe id="frame-dashboard" title="Dashboard hebdomadaire" data-src="dashboard.html"></iframe>
+  </section>
+
+  <script>
+    // Navigation entre onglets + chargement paresseux des iframes
+    document.querySelectorAll('.hub-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.hub-tab').forEach(function (b) { b.classList.remove('active'); });
+        document.querySelectorAll('.app-view').forEach(function (v) { v.classList.remove('active'); });
+        btn.classList.add('active');
+        var view = document.getElementById('view-' + btn.dataset.app);
+        view.classList.add('active');
+        // Charge l'iframe au premier clic seulement
+        var frame = view.querySelector('iframe[data-src]');
+        if (frame && !frame.src) frame.src = frame.dataset.src;
+      });
+    });
+  </script>
+</body>
+</html>

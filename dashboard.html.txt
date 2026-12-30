@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard Hebdomadaire - CGR Carcassonne</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/tesseract.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --bg: #0b1120; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8; --border: #334155; --primary: #818cf8; --pink: #f472b6; --success: #34d399; --success-bg: rgba(52,211,153,0.15); --danger: #f87171; --danger-bg: rgba(248,113,113,0.15); --shadow: 0 4px 20px rgba(0,0,0,0.45); --shadow-lg: 0 10px 40px rgba(0,0,0,0.65); }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif; background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%); color: var(--text); min-height: 100vh; line-height: 1.5; }
+.navbar { background: #000; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 76px; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 100; }
+.navbar-left { display: flex; align-items: center; gap: 18px; }
+.logo-link { display: inline-flex; align-items: center; text-decoration: none; transition: transform 0.25s ease, opacity 0.25s ease; cursor: pointer; }
+.logo-link:hover { transform: scale(1.04); opacity: 0.92; }
+.navbar-logo-svg { height: 54px; width: auto; display: block; }
+.navbar-divider { width: 1px; height: 32px; background: #334155; }
+.navbar-title { font-size: 1rem; font-weight: 700; color: #fff; letter-spacing: 0.02em; }
+.navbar-title span { color: var(--primary); font-weight: 800; }
+.tabs { display: flex; gap: 4px; padding: 0 24px; background: #090d16; border-bottom: 1px solid var(--border); }
+.tab { padding: 13px 22px; font-size: 0.9rem; font-weight: 600; color: var(--muted); cursor: pointer; border: none; background: transparent; border-bottom: 2px solid transparent; transition: all 0.2s ease; font-family: inherit; }
+.tab:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-content { display: none; padding: 24px 16px 80px; max-width: 1300px; margin: 0 auto; }
+.tab-content.active { display: block; animation: fadeUp 0.3s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+.toolbar-title { font-size: 1.15rem; font-weight: 700; color: #e2e8f0; display: flex; align-items: center; gap: 8px; }
+.btn-export { background: linear-gradient(135deg, #f472b6, #ec4899); color: white; padding: 11px 20px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer; border: none; transition: all 0.25s ease; box-shadow: 0 4px 12px rgba(236,72,153,0.35); display: inline-flex; align-items: center; gap: 8px; font-family: inherit; }
+.btn-export:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(236,72,153,0.55); }
+.btn-export:disabled { opacity: 0.6; cursor: wait; }
+.section { margin-bottom: 26px; }
+.section-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: #e2e8f0; }
+.selector-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; }
+.selector-card { background: var(--card); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); transition: all 0.3s ease; }
+.selector-card.a-card { border-left: 3px solid var(--primary); }
+.selector-card.b-card { border-left: 3px solid var(--pink); }
+.selector-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.selector-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.a-card .selector-label { color: var(--primary); }
+.b-card .selector-label { color: var(--pink); }
+.selector-card select { width: 100%; padding: 10px 12px; font-size: 0.88rem; font-weight: 600; border: 1px solid var(--border); border-radius: 8px; background: #0f172a; color: var(--text); cursor: pointer; transition: all 0.2s; font-family: inherit; }
+.selector-card select:hover { border-color: var(--primary); background: #1e293b; }
+.selector-dates { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+.vs-badge { background: linear-gradient(135deg, #818cf8, #f472b6); color: white; font-weight: 900; font-size: 0.95rem; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-lg); }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.kpi-card { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); border: 1px solid var(--border); transition: all 0.3s ease; position: relative; overflow: hidden; }
+.kpi-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--primary); }
+.kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--pink)); opacity: 0.8; }
+.kpi-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+.kpi-value { font-size: 1.4rem; font-weight: 800; margin-bottom: 6px; color: #f8fafc; }
+.kpi-delta { font-size: 0.78rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; display: inline-block; }
+.kpi-delta.up { background: var(--success-bg); color: var(--success); }
+.kpi-delta.down { background: var(--danger-bg); color: var(--danger); }
+.kpi-delta.neutral { background: rgba(148,163,184,0.15); color: var(--muted); }
+.bars-container { background: var(--card); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+.bar-metric { margin-bottom: 16px; }
+.bar-metric:last-child { margin-bottom: 0; }
+.bar-metric-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.bar-metric-name { font-weight: 700; font-size: 0.85rem; color: #e2e8f0; }
+.bar-metric-delta { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.bar-label { font-size: 0.72rem; font-weight: 700; width: 40px; color: var(--muted); }
+.bar-track { flex: 1; height: 22px; background: #0f172a; border-radius: 6px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1); display: flex; align-items: center; padding: 0 8px; color: white; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+.bar-fill.a { background: linear-gradient(90deg, #818cf8, #6366f1); }
+.bar-fill.b { background: linear-gradient(90deg, #f472b6, #ec4899); }
+.pie-list { display: flex; flex-direction: column; gap: 14px; }
+.pie-row-card { background: var(--card); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); border: 1px solid var(--border); display: grid; grid-template-columns: 200px 1fr 1fr; gap: 16px; align-items: center; transition: all 0.25s ease; }
+.pie-row-card:hover { border-color: var(--primary); box-shadow: var(--shadow-lg); }
+.pie-row-title { font-size: 0.92rem; font-weight: 800; color: #e2e8f0; text-transform: uppercase; letter-spacing: 0.03em; display: flex; flex-direction: column; gap: 4px; }
+.pie-row-sub { font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.donut-box { display: flex; align-items: center; gap: 16px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.donut-box.box-a { border-left: 3px solid var(--primary); }
+.donut-box.box-b { border-left: 3px solid var(--pink); }
+.donut-svg-wrap { position: relative; width: 112px; height: 112px; flex: 0 0 112px; }
+.donut-svg { width: 112px; height: 112px; transform: rotate(-90deg); display: block; }
+.donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.donut-pct { font-size: 1.25rem; font-weight: 800; color: #f8fafc; line-height: 1; }
+.donut-meta { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); min-width: 0; }
+.donut-meta strong { font-size: 0.85rem; color: #f1f5f9; }
+.donut-meta .legend-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.table-wrapper { background: var(--card); border-radius: 14px; padding: 4px; box-shadow: var(--shadow); border: 1px solid var(--border); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: #0f172a; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; position: sticky; top: 0; }
+tbody tr { transition: background 0.15s; }
+tbody tr:hover { background: rgba(255,255,255,0.03); }
+.delta-cell { font-weight: 700; padding: 3px 8px; border-radius: 6px; display: inline-block; }
+.delta-cell.up { background: var(--success-bg); color: var(--success); }
+.delta-cell.down { background: var(--danger-bg); color: var(--danger); }
+.delta-cell.neutral { background: rgba(148,163,184,0.15); color: var(--muted); }
+.manage-panel { background: var(--card); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font-size: 0.68rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.form-group input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; font: inherit; font-size: 0.85rem; background: #0f172a; color: var(--text); transition: all 0.2s; }
+.form-group input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(129,140,248,0.2); }
+.form-group input.uncertain { border-color: #fbbf24; background: rgba(251,191,36,0.08); }
+.form-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+button { padding: 9px 16px; border: none; border-radius: 7px; font: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: linear-gradient(135deg, #818cf8, #6366f1); color: white; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(129,140,248,0.4); }
+.btn-secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: #334155; }
+.btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(248,113,113,0.3); }
+.btn-danger:hover { background: rgba(248,113,113,0.25); }
+.weeks-list { display: grid; gap: 8px; margin-top: 16px; }
+.week-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: #0f172a; gap: 12px; }
+.week-info strong { display: block; font-size: 0.95rem; color: #f1f5f9; }
+.week-info span { font-size: 0.78rem; color: var(--muted); }
+.week-actions { display: flex; gap: 6px; }
+.btn-small { padding: 5px 10px; font-size: 0.75rem; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-style: italic; }
+.drop-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 26px 16px; text-align: center; color: var(--muted); cursor: pointer; transition: all 0.25s ease; background: rgba(15,23,42,0.5); }
+.drop-zone:hover, .drop-zone.dragover { border-color: var(--primary); background: rgba(129,140,248,0.08); color: var(--text); }
+.drop-zone-icon { font-size: 2rem; margin-bottom: 8px; }
+.drop-zone-text { font-size: 0.92rem; font-weight: 600; }
+.drop-zone-hint { font-size: 0.78rem; margin-top: 6px; opacity: 0.8; }
+.drop-zone input[type="file"] { display: none; }
+.progress-box { margin-top: 14px; background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: none; }
+.progress-box.active { display: block; }
+.progress-bar { height: 8px; background: #1e293b; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--pink)); border-radius: 4px; width: 0%; transition: width 0.4s ease; }
+.progress-text { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+.progress-text.error { color: var(--danger); }
+.progress-text.success { color: var(--success); }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.85); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; overflow-y: auto; }
+.modal-backdrop.active { display: flex; }
+.modal { background: var(--card); border-radius: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-lg); max-width: 920px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; animation: modalIn 0.3s ease; }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.96) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.modal-header h2 { font-size: 1.15rem; font-weight: 800; color: #f1f5f9; }
+.modal-close { background: transparent; color: var(--muted); font-size: 1.4rem; padding: 4px 10px; cursor: pointer; border: none; border-radius: 6px; transition: all 0.2s; line-height: 1; }
+.modal-close:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.modal-subtitle { font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
+.modal-info { background: rgba(129,140,248,0.1); border: 1px solid rgba(129,140,248,0.3); color: #c7d2fe; padding: 10px 14px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 14px; }
+.modal-info.warning { background: rgba(251,191,36,0.1); border-color: rgba(251,191,36,0.3); color: #fde68a; }
+.modal-footer { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.modal-footer-left { display: flex; gap: 10px; flex-wrap: wrap; }
+.form-subtitle { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--primary); margin: 16px 0 8px; }
+.form-subtitle:first-child { margin-top: 0; }
+@media (max-width: 900px) { .pie-row-card { grid-template-columns: 1fr; } }
+@media (max-width: 768px) {
+  .selector-grid { grid-template-columns: 1fr; }
+  .vs-badge { margin: 0 auto; }
+  .navbar { padding: 0 14px; }
+  .tabs { padding: 0 14px; }
+  .tab-content { padding: 18px 12px 60px; }
+  .navbar-title { display: none; }
+  .navbar-divider { display: none; }
+  .toolbar-title { font-size: 1rem; }
+  .btn-export { width: 100%; justify-content: center; }
+  .modal { padding: 18px; }
+  .donut-box { flex-direction: column; text-align: center; }
+}
+</style>
+</head>
+<body>
+  <div class="navbar">
+    <div class="navbar-left">
+      <a href="https://www.cgrcinemas.fr/carcassonne/" target="_blank" rel="noopener noreferrer" class="logo-link" title="Aller sur le site CGR Cinémas Carcassonne">
+        <img src="logo.png" alt="CGR Cinémas Carcassonne" class="navbar-logo-svg" onerror="this.style.display='none'; document.getElementById('cgr-svg-logo').style.display='block';" />
+        <svg id="cgr-svg-logo" class="navbar-logo-svg" style="display:none;" viewBox="0 0 210 135" xmlns="http://www.w3.org/2000/svg" aria-label="CGR Cinémas Carcassonne">
+          <g fill="#ffffff">
+            <path d="M62 18 C38 20 20 38 20 58 C20 78 38 94 62 96 L67 82 C49 80 37 70 37 58 C37 46 49 35 67 33 Z" />
+            <path d="M102 18 C78 20 60 38 60 58 C60 78 78 94 102 96 L102 56 L85 56 L85 70 L87 70 C85 79 75 82 67 80 C73 72 77 65 77 58 C77 46 87 35 104 33 Z" />
+            <path d="M122 14 L122 98 L138 98 L138 64 L153 98 L172 98 L152 58 C162 52 168 43 168 32 C168 20 157 14 142 14 Z M138 29 L144 29 C151 29 154 33 154 39 C154 45 150 49 142 49 L138 49 Z" />
+          </g>
+          <text x="105" y="114" text-anchor="middle" fill="#ffffff" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="18" letter-spacing="3">CINEMAS</text>
+          <rect x="26" y="120" width="158" height="14" rx="7" fill="#ffffff" />
+          <text x="105" y="131" text-anchor="middle" fill="#000000" font-family="Arial, sans-serif" font-weight="900" font-size="9.5" letter-spacing="1.2">CARCASSONNE</text>
+        </svg>
+      </a>
+      <div class="navbar-divider"></div>
+      <span class="navbar-title">Dashboard <span>Performances</span></span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="compare">📊 Comparaison</button>
+    <button class="tab" data-tab="manage">⚙️ Gérer les semaines</button>
+  </div>
+
+  <div class="tab-content active" id="tab-compare">
+    <div class="toolbar">
+      <div class="toolbar-title">📊 Comparaison des performances</div>
+      <button class="btn-export" id="exportPdfBtn">📄 Exporter en PDF</button>
+    </div>
+    <section class="section">
+      <div class="selector-grid">
+        <div class="selector-card a-card">
+          <div class="selector-label">Semaine A (Référence)</div>
+          <select id="selectA"></select>
+          <div class="selector-dates" id="datesA"></div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="selector-card b-card">
+          <div class="selector-label">Semaine B (Comparée)</div>
+          <select id="selectB"></select>
+          <div class="selector-dates" id="datesB"></div>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="section-title">🎯 Indicateurs clés</div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+    </section>
+    <section class="section">
+      <div class="section-title">📈 Comparaison visuelle</div>
+      <div class="bars-container" id="barsContainer"></div>
+    </section>
+    <section class="section">
+      <div class="section-title">🥧 Répartition en pourcentage</div>
+      <div class="pie-list" id="pieList"></div>
+    </section>
+    <section class="section">
+      <div class="section-title">📋 Détail complet</div>
+      <div class="table-wrapper"><table id="compareTable"></table></div>
+    </section>
+  </div>
+
+  <div class="tab-content" id="tab-manage">
+    <section class="section">
+      <div class="section-title">📄 Importer depuis un PDF hebdo</div>
+      <div class="manage-panel">
+        <p style="color: var(--muted); margin-bottom: 12px; font-size: 0.88rem;">
+          Déposez le PDF de la semaine (S50.pdf, S51.pdf, …) pour extraire automatiquement les données.
+          L'analyse OCR peut prendre <strong>20 à 40 secondes</strong>. Vous pourrez vérifier et corriger les valeurs dans l'aperçu avant l'enregistrement.
+        </p>
+        <div class="drop-zone" id="dropZone">
+          <div class="drop-zone-icon">📄</div>
+          <div class="drop-zone-text">Glissez-déposez votre PDF ici</div>
+          <div class="drop-zone-hint">ou cliquez pour sélectionner un fichier</div>
+        </div>
+        <input type="file" id="pdfFileInput" accept="application/pdf" style="display:none;" />
+        <div class="progress-box" id="progressBox">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-text" id="progressText">—</div>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="section-title">✏️ Ajouter ou modifier une semaine (saisie manuelle)</div>
+      <div class="manage-panel">
+        <form id="weekForm">
+          <input type="hidden" id="editId" />
+          <div class="form-grid">
+            <div class="form-group"><label>Libellé</label><input id="label" required placeholder="S50" /></div>
+            <div class="form-group"><label>Date début</label><input type="date" id="dateDebut" /></div>
+            <div class="form-group"><label>Date fin</label><input type="date" id="dateFin" /></div>
+            <div class="form-group"><label>Nb total transactions</label><input type="number" step="any" id="nbTotalTransactions" /></div>
+            <div class="form-group"><label>Nb FID transactions</label><input type="number" step="any" id="nbFidTransactions" /></div>
+            <div class="form-group"><label>Nb total confiserie</label><input type="number" step="any" id="nbTotalConfiserie" /></div>
+            <div class="form-group"><label>Nb FID confiserie</label><input type="number" step="any" id="nbFidConfiserie" /></div>
+            <div class="form-group"><label>Total TTC confiserie (€)</label><input type="number" step="any" id="totalTtcConfiserie" /></div>
+            <div class="form-group"><label>Panier moyen (€)</label><input type="number" step="any" id="panierMoyen" /></div>
+            <div class="form-group"><label>Spéc. payants</label><input type="number" step="any" id="specPayants" /></div>
+            <div class="form-group"><label>Gratuits</label><input type="number" step="any" id="gratuits" /></div>
+            <div class="form-group"><label>Nb total entrées</label><input type="number" step="any" id="nbTotalEntrees" /></div>
+            <div class="form-group"><label>COEF</label><input type="number" step="any" id="coef" /></div>
+            <div class="form-group"><label>Taux prise agent (%)</label><input type="number" step="any" id="tauxPriseAgent" /></div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">💾 Enregistrer</button>
+            <button type="button" class="btn-secondary" id="resetBtn">↺ Vider</button>
+            <button type="button" class="btn-secondary" id="resetDataBtn">🔄 Recharger les données par défaut</button>
+          </div>
+        </form>
+      </div>
+    </section>
+    <section class="section">
+      <div class="section-title">📋 Semaines enregistrées</div>
+      <div class="weeks-list" id="weeksList"></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="pdfModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📄 Vérifier les données extraites</h2>
+        <button class="modal-close" id="modalCloseBtn" title="Fermer">×</button>
+      </div>
+      <p class="modal-subtitle">Vérifiez les valeurs détectées par l'OCR et corrigez ce qui doit l'être. Les champs en <span style="color: #fbbf24; font-weight: 700;">jaune</span> sont incertains.</p>
+      <div id="modalInfo" class="modal-info"></div>
+      <div class="form-subtitle">Informations générales</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Libellé</label><input id="imp_label" placeholder="S50" /></div>
+        <div class="form-group"><label>Date début</label><input type="date" id="imp_dateDebut" /></div>
+        <div class="form-group"><label>Date fin</label><input type="date" id="imp_dateFin" /></div>
+      </div>
+      <div class="form-subtitle">Transactions</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Nb total transactions</label><input type="number" step="any" id="imp_nbTotalTransactions" /></div>
+        <div class="form-group"><label>Nb FID transactions</label><input type="number" step="any" id="imp_nbFidTransactions" /></div>
+        <div class="form-group"><label>% FID transactions</label><input type="number" step="any" id="imp_pctFidTransactions" /></div>
+      </div>
+      <div class="form-subtitle">Confiserie</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Nb total confiserie</label><input type="number" step="any" id="imp_nbTotalConfiserie" /></div>
+        <div class="form-group"><label>Nb FID confiserie</label><input type="number" step="any" id="imp_nbFidConfiserie" /></div>
+        <div class="form-group"><label>% FID confiserie</label><input type="number" step="any" id="imp_pctFidConfiserie" /></div>
+        <div class="form-group"><label>Total TTC confiserie (€)</label><input type="number" step="any" id="imp_totalTtcConfiserie" /></div>
+        <div class="form-group"><label>Panier moyen (€)</label><input type="number" step="any" id="imp_panierMoyen" /></div>
+      </div>
+      <div class="form-subtitle">Bloc bas</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Spéc. payants</label><input type="number" step="any" id="imp_specPayants" /></div>
+        <div class="form-group"><label>Gratuits</label><input type="number" step="any" id="imp_gratuits" /></div>
+        <div class="form-group"><label>% gratuit</label><input type="number" step="any" id="imp_pctGratuit" /></div>
+        <div class="form-group"><label>Nb total entrées</label><input type="number" step="any" id="imp_nbTotalEntrees" /></div>
+        <div class="form-group"><label>COEF</label><input type="number" step="any" id="imp_coef" /></div>
+        <div class="form-group"><label>Taux prise agent (%)</label><input type="number" step="any" id="imp_tauxPriseAgent" /></div>
+      </div>
+      <details style="margin-top: 16px;">
+        <summary style="cursor: pointer; color: var(--muted); font-size: 0.82rem; font-weight: 700;">Voir le texte brut extrait par l'OCR</summary>
+        <pre id="rawOcrText" style="margin-top: 8px; padding: 12px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; font-size: 0.72rem; color: var(--muted); white-space: pre-wrap; max-height: 200px; overflow-y: auto;"></pre>
+      </details>
+      <div class="modal-footer">
+        <div class="modal-footer-left"><button type="button" class="btn-secondary" id="modalCancelBtn">Annuler</button></div>
+        <button type="button" class="btn-primary" id="modalSaveBtn">💾 Enregistrer dans la base</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = "weeklyDashboards_v2";
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+const DEFAULT_WEEKS = [
+  { id: "s3",  label: "S3",  dateDebut: "2026-01-14", dateFin: "2026-01-20", nbTotalTransactions: 1128, nbFidTransactions: 270, nbTotalConfiserie: 951, nbFidConfiserie: 109, totalTtcConfiserie: 0, panierMoyen: 9.16, specPayants: 4229, gratuits: 103, nbTotalEntrees: 4332, coef: 2.96, tauxPriseAgent: 21.95, pctFidTransactions: 23.94, pctFidConfiserie: 11.46, pctGratuit: 2.38 },
+  { id: "s12", label: "S12", dateDebut: "2026-03-18", dateFin: "2026-03-24", nbTotalTransactions: 1104, nbFidTransactions: 337, nbTotalConfiserie: 777, nbFidConfiserie: 121, totalTtcConfiserie: 0, panierMoyen: 8.49, specPayants: 4428, gratuits: 88, nbTotalEntrees: 4516, coef: 1.89, tauxPriseAgent: 17.21, pctFidTransactions: 30.53, pctFidConfiserie: 15.57, pctGratuit: 1.95 },
+  { id: "s13", label: "S13", dateDebut: "2026-03-25", dateFin: "2026-03-31", nbTotalTransactions: 808, nbFidTransactions: 326, nbTotalConfiserie: 494, nbFidConfiserie: 108, totalTtcConfiserie: 0, panierMoyen: 8.23, specPayants: 3092, gratuits: 105, nbTotalEntrees: 3197, coef: 2.15, tauxPriseAgent: 15.45, pctFidTransactions: 40.35, pctFidConfiserie: 21.86, pctGratuit: 3.28 },
+  { id: "s14", label: "S14", dateDebut: "2026-04-01", dateFin: "2026-04-07", nbTotalTransactions: 1059, nbFidTransactions: 305, nbTotalConfiserie: 1023, nbFidConfiserie: 165, totalTtcConfiserie: 0, panierMoyen: 11.66, specPayants: 5221, gratuits: 160, nbTotalEntrees: 5381, coef: 3.12, tauxPriseAgent: 19.01, pctFidTransactions: 28.80, pctFidConfiserie: 16.13, pctGratuit: 2.97 },
+  { id: "s15", label: "S15", dateDebut: "2026-04-08", dateFin: "2026-04-14", nbTotalTransactions: 950, nbFidTransactions: 290, nbTotalConfiserie: 842, nbFidConfiserie: 118, totalTtcConfiserie: 0, panierMoyen: 10.41, specPayants: 4440, gratuits: 132, nbTotalEntrees: 4572, coef: 2.72, tauxPriseAgent: 18.42, pctFidTransactions: 30.53, pctFidConfiserie: 14.01, pctGratuit: 2.89 },
+  { id: "s16", label: "S16", dateDebut: "2026-04-15", dateFin: "2026-04-21", nbTotalTransactions: 1112, nbFidTransactions: 291, nbTotalConfiserie: 876, nbFidConfiserie: 125, totalTtcConfiserie: 0, panierMoyen: 10.24, specPayants: 4375, gratuits: 124, nbTotalEntrees: 4499, coef: 2.52, tauxPriseAgent: 19.47, pctFidTransactions: 26.17, pctFidConfiserie: 14.27, pctGratuit: 2.76 },
+  { id: "s17", label: "S17", dateDebut: "2026-04-22", dateFin: "2026-04-28", nbTotalTransactions: 1570, nbFidTransactions: 347, nbTotalConfiserie: 1585, nbFidConfiserie: 199, totalTtcConfiserie: 0, panierMoyen: 10.02, specPayants: 6829, gratuits: 177, nbTotalEntrees: 7006, coef: 3.02, tauxPriseAgent: 22.62, pctFidTransactions: 22.10, pctFidConfiserie: 12.56, pctGratuit: 2.53 },
+  { id: "s18", label: "S18", dateDebut: "2026-04-29", dateFin: "2026-05-05", nbTotalTransactions: 1672, nbFidTransactions: 397, nbTotalConfiserie: 1499, nbFidConfiserie: 170, totalTtcConfiserie: 20744.80, panierMoyen: 10.23, specPayants: 7157, gratuits: 236, nbTotalEntrees: 7393, coef: 2.81, tauxPriseAgent: 20.28, pctFidTransactions: 23.74, pctFidConfiserie: 11.34, pctGratuit: 3.19 },
+  { id: "s19", label: "S19", dateDebut: "2026-05-06", dateFin: "2026-05-12", nbTotalTransactions: 1262, nbFidTransactions: 331, nbTotalConfiserie: 1042, nbFidConfiserie: 112, totalTtcConfiserie: 13934.20, panierMoyen: 9.55, specPayants: 5307, gratuits: 183, nbTotalEntrees: 5490, coef: 2.54, tauxPriseAgent: 18.98, pctFidTransactions: 26.23, pctFidConfiserie: 10.75, pctGratuit: 3.33 },
+  { id: "s20", label: "S20", dateDebut: "2026-05-13", dateFin: "2026-05-19", nbTotalTransactions: 1385, nbFidTransactions: 371, nbTotalConfiserie: 1102, nbFidConfiserie: 148, totalTtcConfiserie: 15085.77, panierMoyen: 9.58, specPayants: 5791, gratuits: 181, nbTotalEntrees: 5972, coef: 2.53, tauxPriseAgent: 18.45, pctFidTransactions: 26.79, pctFidConfiserie: 13.43, pctGratuit: 3.03 },
+  { id: "s50", label: "S50", dateDebut: "2026-12-09", dateFin: "2026-12-15", nbTotalTransactions: 959, nbFidTransactions: 303, nbTotalConfiserie: 600, nbFidConfiserie: 92, totalTtcConfiserie: 8670.75, panierMoyen: 10.92, specPayants: 3885, gratuits: 119, nbTotalEntrees: 4004, coef: 2.17, tauxPriseAgent: 14.99, pctFidTransactions: 31.60, pctFidConfiserie: 15.33, pctGratuit: 2.97 },
+  { id: "s51", label: "S51", dateDebut: "2026-12-16", dateFin: "2026-12-22", nbTotalTransactions: 2070, nbFidTransactions: 505, nbTotalConfiserie: 2374, nbFidConfiserie: 310, totalTtcConfiserie: 32782.28, panierMoyen: 11.23, specPayants: 9763, gratuits: 294, nbTotalEntrees: 10057, coef: 3.26, tauxPriseAgent: 23.61, pctFidTransactions: 24.40, pctFidConfiserie: 13.06, pctGratuit: 2.92 }
+];
+
+const METRICS = [
+  { key: "nbTotalTransactions", label: "Transactions", type: "int", higherIsBetter: true },
+  { key: "nbFidTransactions", label: "FID transactions", type: "int", higherIsBetter: true },
+  { key: "pctFidTransactions", label: "% FID transactions", type: "percent", higherIsBetter: true },
+  { key: "nbTotalConfiserie", label: "Confiserie totale", type: "int", higherIsBetter: true },
+  { key: "nbFidConfiserie", label: "FID confiserie", type: "int", higherIsBetter: true },
+  { key: "pctFidConfiserie", label: "% FID confiserie", type: "percent", higherIsBetter: true },
+  { key: "totalTtcConfiserie", label: "Total TTC confiserie", type: "currency", higherIsBetter: true, allowEmpty: true },
+  { key: "panierMoyen", label: "Panier moyen", type: "currency", higherIsBetter: true },
+  { key: "specPayants", label: "Spéc. payants", type: "int", higherIsBetter: true },
+  { key: "gratuits", label: "Gratuits", type: "int", higherIsBetter: false },
+  { key: "pctGratuit", label: "% gratuit", type: "percent", higherIsBetter: false },
+  { key: "nbTotalEntrees", label: "Entrées totales", type: "int", higherIsBetter: true },
+  { key: "coef", label: "COEF", type: "number", higherIsBetter: true },
+  { key: "tauxPriseAgent", label: "Taux prise agent", type: "percent", higherIsBetter: true }
+];
+
+const KPI_KEYS = ["nbTotalTransactions", "pctFidTransactions", "nbTotalConfiserie", "pctFidConfiserie", "panierMoyen", "tauxPriseAgent", "coef", "gratuits", "pctGratuit"];
+const BAR_KEYS = ["nbTotalTransactions", "pctFidTransactions", "nbTotalConfiserie", "pctFidConfiserie", "panierMoyen", "nbTotalEntrees", "tauxPriseAgent", "coef", "gratuits", "pctGratuit"];
+
+let weeks = loadWeeks();
+let editId = null;
+
+const form = document.getElementById("weekForm");
+const weeksList = document.getElementById("weeksList");
+const selectA = document.getElementById("selectA");
+const selectB = document.getElementById("selectB");
+const kpiGrid = document.getElementById("kpiGrid");
+const barsContainer = document.getElementById("barsContainer");
+const compareTable = document.getElementById("compareTable");
+const datesA = document.getElementById("datesA");
+const datesB = document.getElementById("datesB");
+const pieList = document.getElementById("pieList");
+
+function loadWeeks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed) && parsed.length > 0) return parsed; }
+  } catch (e) {}
+  return DEFAULT_WEEKS.map((w) => ({ ...w }));
+}
+function saveWeeks() { localStorage.setItem(STORAGE_KEY, JSON.stringify(weeks)); }
+function $(id) { return document.getElementById(id); }
+function num(id) { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : 0; }
+function safeDiv(a, b) { return b === 0 ? 0 : a / b; }
+function escapeHtml(v) { return String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;"); }
+
+function formatDateWeekday(iso) {
+  if (!iso) return "";
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+function formatNumber(n, decimals) { return Number(n || 0).toFixed(decimals).replace(".", ","); }
+function formatValue(value, type, allowEmpty) {
+  if (allowEmpty && (value === 0 || value === null || value === undefined)) return "—";
+  if (type === "currency") return formatNumber(value, 2) + " €";
+  if (type === "percent") return formatNumber(value, 2) + " %";
+  if (type === "int") return formatNumber(Math.round(Number(value || 0)), 0);
+  return formatNumber(value, 2);
+}
+function formatDelta(delta, type) {
+  const sign = delta > 0 ? "+" : "";
+  if (type === "percent") return sign + formatNumber(delta, 2) + " pts";
+  if (type === "currency") return sign + formatNumber(delta, 2) + " €";
+  if (type === "int") return sign + formatNumber(Math.round(delta), 0);
+  return sign + formatNumber(delta, 2);
+}
+function deltaClass(delta, higherIsBetter) {
+  if (delta === 0) return "neutral";
+  const up = delta > 0;
+  if (higherIsBetter) return up ? "up" : "down";
+  return up ? "down" : "up";
+}
+
+function renderSelects() {
+  const opts = weeks.slice().sort((a, b) => String(a.label).localeCompare(String(b.label), "fr", { numeric: true }))
+    .map((w) => {
+      const dates = (w.dateDebut && w.dateFin) ? ` · Du ${formatDateWeekday(w.dateDebut)} au ${formatDateWeekday(w.dateFin)}` : "";
+      return `<option value="${escapeHtml(w.id)}">${escapeHtml(w.label)}${dates}</option>`;
+    }).join("");
+  const curA = selectA.value, curB = selectB.value;
+  selectA.innerHTML = `<option value="">— Choisir —</option>` + opts;
+  selectB.innerHTML = `<option value="">— Choisir —</option>` + opts;
+  if (curA && weeks.some((w) => w.id === curA)) selectA.value = curA;
+  if (curB && weeks.some((w) => w.id === curB)) selectB.value = curB;
+  if (!selectA.value && weeks.length >= 1) selectA.value = weeks[weeks.length - 2]?.id || weeks[0].id;
+  if (!selectB.value && weeks.length >= 1) selectB.value = weeks[weeks.length - 1].id;
+}
+
+function renderDates() {
+  const a = weeks.find((w) => w.id === selectA.value);
+  const b = weeks.find((w) => w.id === selectB.value);
+  datesA.textContent = a ? `Du ${formatDateWeekday(a.dateDebut)} au ${formatDateWeekday(a.dateFin)}` : "—";
+  datesB.textContent = b ? `Du ${formatDateWeekday(b.dateDebut)} au ${formatDateWeekday(b.dateFin)}` : "—";
+}
+
+function renderKPIs() {
+  const a = weeks.find((w) => w.id === selectA.value);
+  const b = weeks.find((w) => w.id === selectB.value);
+  if (!a || !b) { kpiGrid.innerHTML = `<div class="empty-state">Sélectionnez deux semaines pour voir les KPI.</div>`; return; }
+  kpiGrid.innerHTML = KPI_KEYS.map((key) => {
+    const m = METRICS.find((x) => x.key === key);
+    const va = Number(a[key] || 0), vb = Number(b[key] || 0);
+    const delta = vb - va, cls = deltaClass(delta, m.higherIsBetter);
+    return `<div class="kpi-card">
+      <div class="kpi-label">${escapeHtml(m.label)}</div>
+      <div class="kpi-value">${formatValue(vb, m.type)}</div>
+      <span class="kpi-delta ${cls}">${formatDelta(delta, m.type)}</span>
+    </div>`;
+  }).join("");
+}
+
+function renderBars() {
+  const a = weeks.find((w) => w.id === selectA.value);
+  const b = weeks.find((w) => w.id === selectB.value);
+  if (!a || !b) { barsContainer.innerHTML = `<div class="empty-state">Sélectionnez deux semaines pour comparer.</div>`; return; }
+  barsContainer.innerHTML = BAR_KEYS.map((key) => {
+    const m = METRICS.find((x) => x.key === key);
+    const va = Number(a[key] || 0), vb = Number(b[key] || 0);
+    const max = Math.max(va, vb, 1);
+    const pctA = (va / max) * 100, pctB = (vb / max) * 100;
+    const delta = vb - va, cls = deltaClass(delta, m.higherIsBetter);
+    return `<div class="bar-metric">
+      <div class="bar-metric-header">
+        <span class="bar-metric-name">${escapeHtml(m.label)}</span>
+        <span class="bar-metric-delta kpi-delta ${cls}">${formatDelta(delta, m.type)}</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">${escapeHtml(a.label)}</span>
+        <div class="bar-track"><div class="bar-fill a" style="width:${pctA}%">${formatValue(va, m.type, m.allowEmpty)}</div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">${escapeHtml(b.label)}</span>
+        <div class="bar-track"><div class="bar-fill b" style="width:${pctB}%">${formatValue(vb, m.type, m.allowEmpty)}</div></div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+const R_DONUT = 44;
+const C_DONUT = 2 * Math.PI * R_DONUT;
+
+function svgDonut(pct, mainColor, bgColor) {
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const dash = (clamped / 100) * C_DONUT;
+  const gap = C_DONUT - dash;
+  return `<svg class="donut-svg" viewBox="0 0 112 112" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="56" cy="56" r="${R_DONUT}" fill="none" stroke="${bgColor}" stroke-width="14" />
+    <circle cx="56" cy="56" r="${R_DONUT}" fill="none" stroke="${mainColor}" stroke-width="14"
+      stroke-dasharray="${dash.toFixed(2)} ${gap.toFixed(2)}" stroke-linecap="butt" />
+  </svg>`;
+}
+
+const PIE_ROWS = [
+  { id: "fidTrans", title: "% FID transactions", subtitle: "Part des transactions fidélisées", labels: ["FID", "Non FID"],
+    getData: (w) => { const total = Number(w.nbTotalTransactions || 0), fid = Number(w.nbFidTransactions || 0); return { pct: total > 0 ? (fid / total) * 100 : 0, part1: fid, part2: Math.max(total - fid, 0), total }; } },
+  { id: "fidConf", title: "% FID confiserie", subtitle: "Part des ventes confiserie fidélisées", labels: ["FID confiserie", "Non FID"],
+    getData: (w) => { const total = Number(w.nbTotalConfiserie || 0), fid = Number(w.nbFidConfiserie || 0); return { pct: total > 0 ? (fid / total) * 100 : 0, part1: fid, part2: Math.max(total - fid, 0), total }; } },
+  { id: "gratuit", title: "% Gratuits", subtitle: "Part des entrées gratuites", labels: ["Gratuits", "Payants"],
+    getData: (w) => { const gratuits = Number(w.gratuits || 0), payants = Number(w.specPayants || 0), total = gratuits + payants; return { pct: total > 0 ? (gratuits / total) * 100 : 0, part1: gratuits, part2: payants, total }; } },
+  { id: "tauxPrise", title: "Taux de prise agent", subtitle: "Part prise en charge par un agent", labels: ["Pris en charge", "Non pris"],
+    getData: (w) => { const pct = Math.max(0, Math.min(100, Number(w.tauxPriseAgent || 0))); return { pct, part1: pct, part2: Math.max(100 - pct, 0), total: 100 }; } }
+];
+
+function renderDonutBox(week, row, type) {
+  const d = row.getData(week);
+  const mainColor = type === "A" ? "#818cf8" : "#f472b6";
+  const bgColor = "#334155";
+  const boxClass = type === "A" ? "box-a" : "box-b";
+  const isPercentScale = row.id === "tauxPrise";
+  const part1Label = isPercentScale ? `${formatNumber(d.part1, 1)} %` : `${formatNumber(d.part1, 0)} ${row.labels[0].toLowerCase()}`;
+  const part2Label = isPercentScale ? `${formatNumber(d.part2, 1)} %` : `${formatNumber(d.part2, 0)} ${row.labels[1].toLowerCase()}`;
+  return `<div class="donut-box ${boxClass}">
+    <div class="donut-svg-wrap">
+      ${svgDonut(d.pct, mainColor, bgColor)}
+      <div class="donut-center"><div class="donut-pct">${formatNumber(d.pct, 1)}%</div></div>
+    </div>
+    <div class="donut-meta">
+      <strong>${escapeHtml(week.label)}</strong>
+      <div class="legend-item"><span class="legend-dot" style="background:${mainColor}"></span><span>${escapeHtml(part1Label)}</span></div>
+      <div class="legend-item"><span class="legend-dot" style="background:${bgColor}"></span><span>${escapeHtml(part2Label)}</span></div>
+    </div>
+  </div>`;
+}
+
+function renderPies() {
+  if (!pieList) return;
+  const a = weeks.find((w) => w.id === selectA.value);
+  const b = weeks.find((w) => w.id === selectB.value);
+  if (!a || !b) { pieList.innerHTML = `<div class="empty-state">Sélectionnez deux semaines pour voir les répartitions.</div>`; return; }
+  pieList.innerHTML = PIE_ROWS.map((row) => `
+    <div class="pie-row-card">
+      <div class="pie-row-title">${escapeHtml(row.title)}<span class="pie-row-sub">${escapeHtml(row.subtitle)}</span></div>
+      ${renderDonutBox(a, row, "A")}
+      ${renderDonutBox(b, row, "B")}
+    </div>
+  `).join("");
+}
+
+function renderTable() {
+  const a = weeks.find((w) => w.id === selectA.value);
+  const b = weeks.find((w) => w.id === selectB.value);
+  if (!a || !b) { compareTable.innerHTML = `<tbody><tr><td class="empty-state">Sélectionnez deux semaines.</td></tr></tbody>`; return; }
+  const rows = METRICS.map((m) => {
+    const va = Number(a[m.key] || 0), vb = Number(b[m.key] || 0);
+    const delta = vb - va, cls = deltaClass(delta, m.higherIsBetter);
+    return `<tr>
+      <td>${escapeHtml(m.label)}</td>
+      <td>${formatValue(va, m.type, m.allowEmpty)}</td>
+      <td>${formatValue(vb, m.type, m.allowEmpty)}</td>
+      <td><span class="delta-cell ${cls}">${formatDelta(delta, m.type)}</span></td>
+    </tr>`;
+  }).join("");
+  compareTable.innerHTML = `<thead><tr><th>Indicateur</th><th>${escapeHtml(a.label)}</th><th>${escapeHtml(b.label)}</th><th>Écart B − A</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function renderWeeksList() {
+  if (!weeks.length) { weeksList.innerHTML = `<div class="empty-state">Aucune semaine enregistrée.</div>`; return; }
+  weeksList.innerHTML = weeks.slice().sort((a, b) => String(a.label).localeCompare(String(b.label), "fr", { numeric: true }))
+    .map((w) => {
+      const dates = (w.dateDebut && w.dateFin) ? `Du ${formatDateWeekday(w.dateDebut)} au ${formatDateWeekday(w.dateFin)}` : "Dates non renseignées";
+      return `<div class="week-item">
+        <div class="week-info"><strong>${escapeHtml(w.label)}</strong><span>${dates}</span></div>
+        <div class="week-actions">
+          <button type="button" class="btn-secondary btn-small" data-action="edit" data-id="${escapeHtml(w.id)}">Modifier</button>
+          <button type="button" class="btn-danger btn-small" data-action="delete" data-id="${escapeHtml(w.id)}">Supprimer</button>
+        </div>
+      </div>`;
+    }).join("");
+}
+
+function renderAll() {
+  renderSelects(); renderDates(); renderKPIs(); renderBars();
+  renderPies(); renderTable(); renderWeeksList();
+}
+
+function getFormData() {
+  const nbTotalTransactions = num("nbTotalTransactions");
+  const nbFidTransactions = num("nbFidTransactions");
+  const nbTotalConfiserie = num("nbTotalConfiserie");
+  const nbFidConfiserie = num("nbFidConfiserie");
+  const specPayants = num("specPayants");
+  const gratuits = num("gratuits");
+  return {
+    id: editId || String(Date.now()),
+    label: $("label").value.trim(), dateDebut: $("dateDebut").value, dateFin: $("dateFin").value,
+    nbTotalTransactions, nbFidTransactions, nbTotalConfiserie, nbFidConfiserie,
+    totalTtcConfiserie: num("totalTtcConfiserie"), panierMoyen: num("panierMoyen"),
+    specPayants, gratuits, nbTotalEntrees: num("nbTotalEntrees"), coef: num("coef"),
+    tauxPriseAgent: num("tauxPriseAgent"),
+    pctFidTransactions: safeDiv(nbFidTransactions, nbTotalTransactions) * 100,
+    pctFidConfiserie: safeDiv(nbFidConfiserie, nbTotalConfiserie) * 100,
+    pctGratuit: safeDiv(gratuits, specPayants + gratuits) * 100
+  };
+}
+function resetForm() { form.reset(); editId = null; $("editId").value = ""; }
+function fillForm(w) {
+  editId = w.id; $("editId").value = w.id;
+  $("label").value = w.label || ""; $("dateDebut").value = w.dateDebut || ""; $("dateFin").value = w.dateFin || "";
+  $("nbTotalTransactions").value = w.nbTotalTransactions ?? "";
+  $("nbFidTransactions").value = w.nbFidTransactions ?? "";
+  $("nbTotalConfiserie").value = w.nbTotalConfiserie ?? "";
+  $("nbFidConfiserie").value = w.nbFidConfiserie ?? "";
+  $("totalTtcConfiserie").value = w.totalTtcConfiserie ?? "";
+  $("panierMoyen").value = w.panierMoyen ?? "";
+  $("specPayants").value = w.specPayants ?? "";
+  $("gratuits").value = w.gratuits ?? "";
+  $("nbTotalEntrees").value = w.nbTotalEntrees ?? "";
+  $("coef").value = w.coef ?? "";
+  $("tauxPriseAgent").value = w.tauxPriseAgent ?? "";
+}
+
+/* ====== IMPORT PDF ====== */
+const MONTHS_FR = { "janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6, "juillet": 7, "août": 8, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12 };
+const WEEKDAYS_FR = "lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche";
+function pad2(n) { return String(n).padStart(2, "0"); }
+function isoDate(y, m, d) { return `${y}-${pad2(m)}-${pad2(d)}`; }
+function parseFrenchNumber(s) {
+  if (s === null || s === undefined) return null;
+  const cleaned = String(s).replace(/\s/g, "").replace(",", ".");
+  const v = parseFloat(cleaned);
+  return Number.isFinite(v) ? v : null;
+}
+function showProgress(pct, text, level) {
+  const box = $("progressBox");
+  box.classList.add("active");
+  $("progressFill").style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  const txt = $("progressText");
+  txt.textContent = text;
+  txt.className = "progress-text";
+  if (level === "error") txt.classList.add("error");
+  else if (level === "success") txt.classList.add("success");
+}
+function hideProgress() {
+  $("progressBox").classList.remove("active");
+  $("progressFill").style.width = "0%";
+  $("progressText").textContent = "—";
+  $("progressText").className = "progress-text";
+}
+
+async function handlePdfFile(file) {
+  if (!file) { alert("Aucun fichier reçu."); return; }
+  if (file.type !== "application/pdf") { alert("Le fichier doit être un PDF."); return; }
+  if (file.size > 50 * 1024 * 1024) { alert("Fichier trop volumineux (max 50 Mo)."); return; }
+  if (!window.pdfjsLib) { showProgress(0, "❌ PDF.js n'est pas chargé.", "error"); return; }
+  if (!window.Tesseract) { showProgress(0, "❌ Tesseract.js n'est pas chargé.", "error"); return; }
+  try {
+    showProgress(5, "📖 Lecture du PDF...");
+    const arrayBuffer = await file.arrayBuffer();
+    const uint8Array = new Uint8Array(arrayBuffer);
+    const pdf = await pdfjsLib.getDocument({ data: uint8Array }).promise;
+    showProgress(15, "🖼️ Rendu de la page en cours...");
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({ scale: 2 });
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const ctx = canvas.getContext("2d");
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    showProgress(30, "🔍 Initialisation OCR...");
+    const worker = await Tesseract.createWorker("fra", 1, {
+      workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/worker.min.js",
+      corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0",
+      langPath: "https://tessdata.projectnaptha.com/4.0.0",
+      logger: (m) => {
+        if (m.status === "recognizing text" && Number.isFinite(m.progress)) {
+          showProgress(30 + Math.round(m.progress * 60), `🔍 OCR ${Math.round(m.progress * 100)}%...`);
+        } else if (m.status === "loading language traineddata") {
+          showProgress(20, `📥 Chargement du dictionnaire français (${Math.round((m.progress || 0) * 100)}%)...`);
+        }
+      }
+    });
+    const result = await worker.recognize(canvas);
+    await worker.terminate();
+    showProgress(95, "🧠 Extraction des données...");
+    const parsed = parseOcrText(result.data.text);
+    showProgress(100, "✅ Analyse terminée", "success");
+    setTimeout(() => hideProgress(), 1200);
+    openImportModal(parsed, result.data.text);
+  } catch (err) {
+    console.error("Erreur OCR:", err);
+    showProgress(0, "❌ Erreur : " + (err && err.message ? err.message : String(err)), "error");
+    setTimeout(() => hideProgress(), 5000);
+  }
+}
+
+function parseOcrText(rawText) {
+  const text = rawText || "";
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const fullText = lines.join(" ");
+  const out = {
+    label: "", dateDebut: "", dateFin: "",
+    nbTotalTransactions: null, nbFidTransactions: null, pctFidTransactions: null,
+    nbTotalConfiserie: null, nbFidConfiserie: null, pctFidConfiserie: null,
+    totalTtcConfiserie: null, panierMoyen: null,
+    specPayants: null, gratuits: null, pctGratuit: null,
+    nbTotalEntrees: null, coef: null, tauxPriseAgent: null,
+    uncertain: new Set()
+  };
+  const weekMatch = fullText.match(/S[Ee][Mm][Aa][Ii]+[Nn][Ee]\s*[:\-]?\s*(\d{1,2})/i) || fullText.match(/\b[Ss]\s*(\d{1,2})\b/);
+  if (weekMatch) out.label = "S" + weekMatch[1]; else out.uncertain.add("label");
+
+  const dateRe = new RegExp(`(${WEEKDAYS_FR})\\s+(\\d{1,2})\\s+([a-zA-Zéû]+)\\s+(\\d{4})`, "gi");
+  const dateMatches = [...fullText.matchAll(dateRe)];
+  const dates = [];
+  for (const m of dateMatches) {
+    const month = MONTHS_FR[m[3].toLowerCase()];
+    if (month) dates.push(isoDate(parseInt(m[4]), month, parseInt(m[2])));
+  }
+  if (dates.length >= 2) { out.dateDebut = dates[0]; out.dateFin = dates[1]; }
+  else if (dates.length === 1) { out.dateDebut = dates[0]; out.uncertain.add("dateFin"); }
+  else { out.uncertain.add("dateDebut"); out.uncertain.add("dateFin"); }
+
+  const totauxIdx = lines.findIndex((l) => /TOTAUX/i.test(l));
+  let totauxTokens = [];
+  if (totauxIdx !== -1) {
+    totauxTokens = (lines[totauxIdx] + " " + (lines[totauxIdx + 1] || "")).replace(/TOTAUX/ig, " ").match(/\d[\d\s.,]*\s*(?:%|€)?/g) || [];
+  }
+  const cleanNum = (t) => parseFrenchNumber(t.replace(/[%€\s]/g, ""));
+  const isPct = (t) => /%/.test(t), isEur = (t) => /€/.test(t);
+  const pending = [];
+  for (const t of totauxTokens) { const v = cleanNum(t); if (v !== null) pending.push({ value: v, isPercent: isPct(t), isEuro: isEur(t) }); }
+
+  if (pending.length >= 6) {
+    const [t1, t2, t3, t4, t5, t6] = pending;
+    if (!t1.isPercent && !t1.isEuro) out.nbTotalTransactions = t1.value; else out.uncertain.add("nbTotalTransactions");
+    if (!t2.isPercent && !t2.isEuro) out.nbFidTransactions = t2.value; else out.uncertain.add("nbFidTransactions");
+    if (t3.isPercent) out.pctFidTransactions = t3.value; else out.uncertain.add("pctFidTransactions");
+    if (!t4.isPercent && !t4.isEuro) out.nbTotalConfiserie = t4.value; else out.uncertain.add("nbTotalConfiserie");
+    if (!t5.isPercent && !t5.isEuro) out.nbFidConfiserie = t5.value; else out.uncertain.add("nbFidConfiserie");
+    if (t6.isPercent) out.pctFidConfiserie = t6.value; else out.uncertain.add("pctFidConfiserie");
+    const euros = pending.slice(6).filter((x) => x.isEuro);
+    if (euros.length >= 1) out.panierMoyen = euros[euros.length - 1].value;
+    if (euros.length >= 2) out.totalTtcConfiserie = euros[euros.length - 2].value;
+    if (euros.length === 1) out.totalTtcConfiserie = 0;
+  } else if (pending.length > 0) {
+    ["nbTotalTransactions","nbFidTransactions","pctFidTransactions","nbTotalConfiserie","nbFidConfiserie","pctFidConfiserie"].forEach(k => out.uncertain.add(k));
+  } else {
+    ["nbTotalTransactions","nbFidTransactions","pctFidTransactions","nbTotalConfiserie","nbFidConfiserie","pctFidConfiserie","panierMoyen","totalTtcConfiserie"].forEach(k => out.uncertain.add(k));
+  }
+
+  const specIdx = lines.findIndex((l) => /SPEC\s*PAYANTS/i.test(l));
+  if (specIdx !== -1) {
+    const block = lines.slice(specIdx, specIdx + 3).join(" ");
+    const tokens = block.replace(/SPEC\s*PAYANTS/ig, " ").replace(/GRATUITS/ig, " ")
+      .replace(/%\s*GRATUIT/ig, " ").replace(/Nb\s*total\s*ENTR[ÉE]ES/ig, " ")
+      .replace(/COEF/ig, " ").replace(/TAUX\s*DE\s*PRISE\s*AGENT/ig, " ")
+      .match(/\d[\d\s.,]*\s*(?:%|€)?/g) || [];
+    const cleanTokens = tokens.map(t => ({ value: cleanNum(t), isPercent: isPct(t), isEuro: isEur(t) })).filter(x => x.value !== null);
+    let i = 0;
+    const take = () => cleanTokens[i++];
+    let t = take();
+    if (t && !t.isPercent && !t.isEuro) out.specPayants = t.value; else out.uncertain.add("specPayants");
+    t = take(); if (t && !t.isPercent && !t.isEuro) out.gratuits = t.value; else out.uncertain.add("gratuits");
+    t = take(); if (t && t.isPercent) out.pctGratuit = t.value; else out.uncertain.add("pctGratuit");
+    t = take(); if (t && !t.isPercent && !t.isEuro) out.nbTotalEntrees = t.value; else out.uncertain.add("nbTotalEntrees");
+    t = take(); if (t && (t.isEuro || !t.isPercent)) out.coef = t.value; else out.uncertain.add("coef");
+    t = take(); if (t && t.isPercent) out.tauxPriseAgent = t.value; else out.uncertain.add("tauxPriseAgent");
+  } else {
+    ["specPayants","gratuits","pctGratuit","nbTotalEntrees","coef","tauxPriseAgent"].forEach(k => out.uncertain.add(k));
+  }
+  return out;
+}
+
+/* ====== MODALE IMPORT OCR ====== */
+function openImportModal(parsed, rawText) {
+  $("imp_label").value              = parsed.label || "";
+  $("imp_dateDebut").value          = parsed.dateDebut || "";
+  $("imp_dateFin").value            = parsed.dateFin || "";
+  $("imp_nbTotalTransactions").value = parsed.nbTotalTransactions ?? "";
+  $("imp_nbFidTransactions").value   = parsed.nbFidTransactions ?? "";
+  $("imp_pctFidTransactions").value  = parsed.pctFidTransactions !== null ? parsed.pctFidTransactions.toFixed(2) : "";
+  $("imp_nbTotalConfiserie").value   = parsed.nbTotalConfiserie ?? "";
+  $("imp_nbFidConfiserie").value     = parsed.nbFidConfiserie ?? "";
+  $("imp_pctFidConfiserie").value    = parsed.pctFidConfiserie !== null ? parsed.pctFidConfiserie.toFixed(2) : "";
+  $("imp_totalTtcConfiserie").value  = parsed.totalTtcConfiserie ?? "";
+  $("imp_panierMoyen").value         = parsed.panierMoyen ?? "";
+  $("imp_specPayants").value         = parsed.specPayants ?? "";
+  $("imp_gratuits").value            = parsed.gratuits ?? "";
+  $("imp_pctGratuit").value          = parsed.pctGratuit !== null ? parsed.pctGratuit.toFixed(2) : "";
+  $("imp_nbTotalEntrees").value      = parsed.nbTotalEntrees ?? "";
+  $("imp_coef").value                = parsed.coef ?? "";
+  $("imp_tauxPriseAgent").value      = parsed.tauxPriseAgent ?? "";
+  $("rawOcrText").textContent        = rawText || "";
+
+  const map = {
+    label: "imp_label", dateDebut: "imp_dateDebut", dateFin: "imp_dateFin",
+    nbTotalTransactions: "imp_nbTotalTransactions", nbFidTransactions: "imp_nbFidTransactions",
+    pctFidTransactions: "imp_pctFidTransactions", nbTotalConfiserie: "imp_nbTotalConfiserie",
+    nbFidConfiserie: "imp_nbFidConfiserie", pctFidConfiserie: "imp_pctFidConfiserie",
+    totalTtcConfiserie: "imp_totalTtcConfiserie", panierMoyen: "imp_panierMoyen",
+    specPayants: "imp_specPayants", gratuits: "imp_gratuits", pctGratuit: "imp_pctGratuit",
+    nbTotalEntrees: "imp_nbTotalEntrees", coef: "imp_coef", tauxPriseAgent: "imp_tauxPriseAgent"
+  };
+  document.querySelectorAll(".uncertain").forEach((el) => el.classList.remove("uncertain"));
+  parsed.uncertain.forEach((k) => { const el = $(map[k]); if (el) el.classList.add("uncertain"); });
+
+  const nbUncertain = parsed.uncertain.size;
+  const info = $("modalInfo");
+  if (nbUncertain === 0) {
+    info.className = "modal-info";
+    info.innerHTML = "✅ Toutes les valeurs ont été détectées avec confiance. Vérifiez avant d'enregistrer.";
+  } else {
+    info.className = "modal-info warning";
+    info.innerHTML = `⚠️ ${nbUncertain} champ(s) n'ont pas pu être détecté(s) avec certitude (surlignés en jaune). Vérifiez ou complétez.`;
+  }
+  $("pdfModal").classList.add("active");
+}
+function closeImportModal() { $("pdfModal").classList.remove("active"); }
+
+$("modalCloseBtn").addEventListener("click", closeImportModal);
+$("modalCancelBtn").addEventListener("click", closeImportModal);
+$("pdfModal").addEventListener("click", (e) => { if (e.target === $("pdfModal")) closeImportModal(); });
+
+$("modalSaveBtn").addEventListener("click", () => {
+  const nbTotalTransactions = parseFloat($("imp_nbTotalTransactions").value) || 0;
+  const nbFidTransactions   = parseFloat($("imp_nbFidTransactions").value) || 0;
+  const nbTotalConfiserie   = parseFloat($("imp_nbTotalConfiserie").value) || 0;
+  const nbFidConfiserie     = parseFloat($("imp_nbFidConfiserie").value) || 0;
+  const specPayants         = parseFloat($("imp_specPayants").value) || 0;
+  const gratuits            = parseFloat($("imp_gratuits").value) || 0;
+
+  const w = {
+    id: "s" + Date.now(),
+    label: $("imp_label").value.trim() || "S?",
+    dateDebut: $("imp_dateDebut").value,
+    dateFin: $("imp_dateFin").value,
+    nbTotalTransactions, nbFidTransactions, nbTotalConfiserie, nbFidConfiserie,
+    totalTtcConfiserie: parseFloat($("imp_totalTtcConfiserie").value) || 0,
+    panierMoyen:        parseFloat($("imp_panierMoyen").value) || 0,
+    specPayants, gratuits,
+    nbTotalEntrees:     parseFloat($("imp_nbTotalEntrees").value) || 0,
+    coef:               parseFloat($("imp_coef").value) || 0,
+    tauxPriseAgent:     parseFloat($("imp_tauxPriseAgent").value) || 0,
+    pctFidTransactions: safeDiv(nbFidTransactions, nbTotalTransactions) * 100,
+    pctFidConfiserie:   safeDiv(nbFidConfiserie, nbTotalConfiserie) * 100,
+    pctGratuit:         safeDiv(gratuits, specPayants + gratuits) * 100
+  };
+
+  const existing = weeks.findIndex((x) => x.label === w.label);
+  if (existing >= 0) { w.id = weeks[existing].id; weeks[existing] = w; }
+  else { weeks.push(w); }
+  saveWeeks();
+  closeImportModal();
+  renderAll();
+  alert(`✅ Semaine ${w.label} enregistrée.`);
+});
+
+/* ====== DROP ZONE + FILE INPUT ====== */
+$("pdfFileInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (file) handlePdfFile(file);
+  e.target.value = "";
+});
+const dropZone = $("dropZone");
+dropZone.addEventListener("click", () => $("pdfFileInput").click());
+dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  const file = e.dataTransfer.files[0];
+  if (file) handlePdfFile(file);
+});
+
+/* ====== ONGLETS ====== */
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById("tab-" + tab.dataset.tab).classList.add("active");
+  });
+});
+
+/* ====== SÉLECTEURS A / B ====== */
+selectA.addEventListener("change", () => { renderDates(); renderKPIs(); renderBars(); renderPies(); renderTable(); });
+selectB.addEventListener("change", () => { renderDates(); renderKPIs(); renderBars(); renderPies(); renderTable(); });
+
+/* ============ RECONSTRUIT : FORMULAIRE MANUEL ============ */
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const data = getFormData();
+  if (!data.label) { alert("Le libellé est requis."); return; }
+  const isEdit = editId !== null;
+  const idx = weeks.findIndex((w) => w.id === data.id);
+  if (idx >= 0) weeks[idx] = data;
+  else weeks.push(data);
+  saveWeeks();
+  resetForm();
+  renderAll();
+  alert(`✅ Semaine ${data.label} ${isEdit ? "mise à jour" : "enregistrée"}.`);
+});
+
+$("resetBtn").addEventListener("click", resetForm);
+
+$("resetDataBtn").addEventListener("click", () => {
+  if (!confirm("Recharger les données par défaut ?\n\nToutes les semaines ajoutées ou modifiées seront perdues.")) return;
+  weeks = DEFAULT_WEEKS.map((w) => ({ ...w }));
+  saveWeeks();
+  resetForm();
+  renderAll();
+  alert("✅ Données par défaut rechargées.");
+});
+
+/* ============ RECONSTRUIT : ACTIONS SUR LA LISTE DES SEMAINES ============ */
+weeksList.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const week = weeks.find((w) => w.id === id);
+  if (!week) return;
+  if (btn.dataset.action === "edit") {
+    fillForm(week);
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (btn.dataset.action === "delete") {
+    if (!confirm(`Supprimer définitivement la semaine ${week.label} ?`)) return;
+    weeks = weeks.filter((w) => w.id !== id);
+    saveWeeks();
+    renderAll();
+  }
+});
+
+/* ============ RECONSTRUIT : EXPORT PDF ============ */
+$("exportPdfBtn").addEventListener("click", async () => {
+  const a = weeks.find((w) => w.id === selectA.value);
+  const b = weeks.find((w) => w.id === selectB.value);
+  if (!a || !b) { alert("Sélectionnez deux semaines à comparer."); return; }
+
+  const btn = $("exportPdfBtn");
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "⏳ Génération en cours...";
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+
+    // En-tête sombre
+    doc.setFillColor(11, 17, 32);
+    doc.rect(0, 0, pageW, 32, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("CGR Carcassonne - Comparaison hebdomadaire", pageW / 2, 14, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text(`Semaine ${a.label}  VS  Semaine ${b.label}`, pageW / 2, 23, { align: "center" });
+
+    // Bloc infos dates
+    doc.setTextColor(30, 41, 59);
+    let y = 42;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text(`${a.label}`, 15, y);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(`Du ${formatDateWeekday(a.dateDebut)} au ${formatDateWeekday(a.dateFin)}`, 15, y + 5);
+
+    y += 12;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text(`${b.label}`, 15, y);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(`Du ${formatDateWeekday(b.dateDebut)} au ${formatDateWeekday(b.dateFin)}`, 15, y + 5);
+    y += 12;
+
+    // Tableau des métriques
+    const rows = METRICS.map((m) => {
+      const va = Number(a[m.key] || 0);
+      const vb = Number(b[m.key] || 0);
+      const delta = vb - va;
+      const sign = delta > 0 ? "+" : "";
+      let deltaStr;
+      if (m.type === "percent") deltaStr = sign + formatNumber(delta, 2) + " pts";
+      else if (m.type === "currency") deltaStr = sign + formatNumber(delta, 2) + " €";
+      else if (m.type === "int") deltaStr = sign + formatNumber(Math.round(delta), 0);
+      else deltaStr = sign + formatNumber(delta, 2);
+      return [
+        m.label,
+        formatValue(va, m.type, m.allowEmpty),
+        formatValue(vb, m.type, m.allowEmpty),
+        deltaStr
+      ];
+    });
+
+    doc.autoTable({
+      startY: y,
+      head: [["Indicateur", a.label, b.label, "Écart B - A"]],
+      body: rows,
+      theme: "grid",
+      headStyles: {
+        fillColor: [129, 140, 248],
+        textColor: 255,
+        fontStyle: "bold",
+        fontSize: 10,
+        halign: "center"
+      },
+      bodyStyles: { fontSize: 9, textColor: [30, 41, 59] },
+      alternateRowStyles: { fillColor: [245, 247, 250] },
+      margin: { left: 15, right: 15 },
+      columnStyles: {
+        0: { fontStyle: "bold", cellWidth: 60 },
+        1: { halign: "right" },
+        2: { halign: "right" },
+        3: { halign: "right", fontStyle: "bold" }
+      }
+    });
+
+    // Pied de page
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(
+        `Généré le ${new Date().toLocaleDateString("fr-FR")} — Page ${i} / ${pageCount}`,
+        pageW / 2,
+        pageH - 8,
+        { align: "center" }
+      );
+    }
+
+    doc.save(`comparaison-${a.label}-vs-${b.label}.pdf`);
+  } catch (err) {
+    console.error("Erreur export PDF:", err);
+    alert("❌ Erreur lors de l'export PDF : " + (err && err.message ? err.message : String(err)));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+});
+
+/* ============ RECONSTRUIT : INITIALISATION ============ */
+renderAll();
+</script>
+</body>
+</html>
